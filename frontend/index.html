@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>AIML Department Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">A<span>I</span></div><div><strong>AIML Assistant</strong><small>Department help desk</small></div></div>
+    <button class="new-chat" id="newChat">＋ <span>New conversation</span></button>
+    <div class="side-label">WORKSPACE</div>
+    <button class="nav-item active" data-view="chat"><span>✳</span> Assistant</button>
+    <button class="nav-item" data-view="department"><span>▦</span> Department information</button>
+    <button class="nav-item" data-view="academic"><span>▤</span> Academic information</button>
+    <button class="nav-item" data-view="faculty"><span>♙</span> Faculty information</button>
+    <button class="nav-item" data-view="help"><span>ⓘ</span> Help & guidance</button>
+    <div class="side-spacer"></div>
+    <div class="history-heading">RECENT CHATS</div>
+    <div id="historyList" class="history-list"><p class="muted small">Your recent chats appear here.</p></div>
+    <button class="nav-item admin-link" id="openAdmin"><span>⚙</span> Admin dashboard</button>
+    <div class="sidebar-footer"><div class="avatar">AI</div><div><strong>AIML Department</strong><small>Campus assistant</small></div><span class="online-dot"></span></div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div class="breadcrumb">Workspace <span>/</span> <strong id="pageName">Assistant</strong></div><div class="top-actions"><span class="status-pill"><i></i> Knowledge assistant</span><button class="icon-button" id="clearChat" title="Clear conversation">↻</button></div></header>
+    <section class="content" id="chatView">
+      <div class="welcome" id="welcome">
+        <div class="eyebrow"><span class="sparkle">✦</span> YOUR DEPARTMENT, ONE QUESTION AWAY</div>
+        <h1>Hello! Welcome to your<br><span>AIML Department Assistant.</span></h1>
+        <p>Ask me anything about your AIML department. I’ll look through the available department documents to help you find the right information.</p>
+        <div class="suggestion-grid">
+          <button class="suggestion" data-question="What department information is available?"><span>▧</span><strong>Department overview</strong><small>Explore department details</small><b>↗</b></button>
+          <button class="suggestion" data-question="Where can I find academic regulations?"><span>▤</span><strong>Academic information</strong><small>Regulations and schedules</small><b>↗</b></button>
+          <button class="suggestion" data-question="Show me the faculty information available."><span>♙</span><strong>Faculty directory</strong><small>Find faculty information</small><b>↗</b></button>
+          <button class="suggestion" data-question="What events or workshops are listed?"><span>✧</span><strong>Events & activities</strong><small>Discover department updates</small><b>↗</b></button>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+      <div class="composer-wrap">
+        <div class="composer">
+          <textarea id="questionInput" rows="1" placeholder="Ask a question about your AIML department..." aria-label="Your question"></textarea>
+          <div class="composer-bottom"><div class="composer-tools"><select id="languageSelect" aria-label="Speech language"><option value="en-IN">English (India)</option><option value="kn-IN">ಕನ್ನಡ</option><option value="hi-IN">हिन्दी</option><option value="ml-IN">മലയാളം</option><option value="ta-IN">தமிழ்</option></select><select id="voiceSelect" aria-label="Assistant voice"><option value="">System voice</option></select><select id="voiceSpeed" aria-label="Speaking speed"><option value="0.8">Slow</option><option value="1" selected>Normal</option><option value="1.15">Clear</option><option value="1.3">Fast</option></select><label class="auto-speak"><input id="autoSpeak" type="checkbox" checked> Auto-speak</label><span class="privacy-note">Answers are based on uploaded documents</span></div><div class="send-tools"><button class="mic-button" id="micButton" title="Speak your question">🎙</button><button class="send-button" id="sendButton">Send <span>↑</span></button></div></div>
+        </div>
+        <p class="disclaimer">AI can make mistakes. Verify important academic information with the department office.</p>
+      </div>
+    </section>
+
+    <section class="content info-view hidden" id="infoView"><div class="info-card"><div class="eyebrow">AIML DEPARTMENT</div><h1 id="infoTitle">Department information</h1><p id="infoDescription">Ask the assistant to search the department knowledge base for verified details.</p><button class="primary-button" id="askFromInfo">Ask the assistant <span>→</span></button></div></section>
+
+    <section class="content admin-view hidden" id="adminView">
+      <div class="admin-heading"><div><div class="eyebrow">CONTROL CENTER</div><h1>Knowledge base</h1><p>Manage the documents used by your department assistant.</p></div><button class="outline-button" id="adminLogout">Log out</button></div>
+      <div id="adminLogin" class="login-card"><h2>Administrator sign in</h2><p>Sign in to manage department documents.</p><form id="loginForm"><label>Username<input id="adminUsername" value="admin" autocomplete="username" required></label><label>Password<input id="adminPassword" type="password" autocomplete="current-password" required></label><button class="primary-button full" type="submit">Sign in</button><div id="loginError" class="error-text"></div></form><small>Default username: admin. Set a private password in your .env file before using.</small></div>
+      <div id="adminPanel" class="hidden">
+        <div class="stats-grid"><div class="stat-card"><span>Documents</span><strong id="docCount">0</strong><small>Uploaded source files</small></div><div class="stat-card"><span>Indexed chunks</span><strong id="chunkCount">0</strong><small>Searchable text sections</small></div><div class="stat-card"><span>Vector records</span><strong id="vectorCount">0</strong><small>Stored embeddings</small></div></div>
+        <div class="admin-card"><div class="card-heading"><div><h2>Upload documents</h2><p>PDF, DOCX or TXT · up to 15 MB per file</p></div><span class="upload-symbol">↑</span></div><label class="drop-zone" for="documentFile"><span class="upload-icon">＋</span><strong>Choose a department document</strong><small>PDF, DOCX or TXT files</small><input id="documentFile" type="file" accept=".pdf,.docx,.txt"></label><div id="uploadStatus" class="muted small"></div></div>
+        <div class="admin-card"><div class="card-heading"><div><h2>Indexed documents</h2><p>These files are available to the assistant.</p></div><button class="outline-button" id="refreshDocs">↻ Refresh</button></div><div id="documentsList" class="documents-list"></div><button class="outline-button reindex-button" id="reindexDocs">Rebuild index</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/voice.js"></script><script src="js/chat.js"></script><script src="js/app.js"></script>
+</body></html>

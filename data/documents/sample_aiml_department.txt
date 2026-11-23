@@ -1,0 +1,15 @@
+DEMO SAMPLE DOCUMENT — AIML DEPARTMENT
+IMPORTANT: This is fictional sample content for testing the application. Replace it with verified information from your own college before demonstrating factual department answers.
+
+Department: Artificial Intelligence and Machine Learning (AIML)
+Purpose: The AIML department prepares students to understand artificial intelligence, machine learning, data science, and software development. The department promotes practical learning through projects, laboratory work, seminars, and workshops.
+
+Academic learning areas: Programming with Python, data structures, database management systems, mathematics for machine learning, artificial intelligence, machine learning, deep learning, computer networks, and software engineering.
+
+Student support: Students should contact their class teacher, faculty mentor, or the department office for academic guidance. Official dates, regulations, examination schedules, and fee information must be confirmed through current college notices.
+
+Projects: Students are encouraged to identify a real-world problem, review related work, define measurable objectives, build a prototype, test it, document results, and present the project. Teams should follow the project guidelines issued by their department.
+
+Events: The department may conduct technical talks, coding activities, project demonstrations, seminars, and workshops. Students should refer to official department notices for event dates, registration instructions, and venue details.
+
+Document policy: This sample file intentionally does not provide real faculty names, phone numbers, room numbers, official dates, or college-specific policies. The assistant must not invent those details.

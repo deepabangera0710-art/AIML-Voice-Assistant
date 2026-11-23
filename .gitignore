@@ -1,0 +1,10 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/chroma_db/
+data/documents/*
+!data/documents/sample_aiml_department.txt
+.DS_Store

@@ -1,0 +1,41 @@
+import logging
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from backend.config import settings, DOCUMENTS_DIR, CHROMA_DIR
+from backend.routes.chat import router as chat_router
+from backend.routes.auth import router as auth_router
+from backend.routes.documents import router as documents_router
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("aiml-assistant")
+
+app = FastAPI(
+    title=settings.app_name,
+    description="Voice-enabled department assistant with document-grounded RAG.",
+    version="1.0.0"
+)
+origins = [x.strip() for x in settings.cors_origins.split(",") if x.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["*"],
+)
+app.include_router(chat_router)
+app.include_router(auth_router)
+app.include_router(documents_router)
+
+@app.on_event("startup")
+def prepare_directories():
+    DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
+    CHROMA_DIR.mkdir(parents=True, exist_ok=True)
+    logger.info("AIML assistant started")
+
+@app.get("/api/health", tags=["health"])
+def health():
+    return {"status": "ok", "app": settings.app_name}
+
+@app.get("/", include_in_schema=False)
+def root():
+    return {"message": "AIML Campus Assistant API is running. Open /docs for API documentation."}

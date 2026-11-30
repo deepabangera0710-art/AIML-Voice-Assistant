@@ -131,50 +131,50 @@
     const cy = CY + floatY;
     const r = BASE_R + currentAmp * 4.5;
 
-    // 1. Soft outer neon halo seamless on #F6FAFD
+    // 1. Soft outer halo using palette (#4A7FA7 / #B3CFE5 -> #F6FAFD)
     const halo = ctx.createRadialGradient(CX, cy, r * 0.75, CX, cy, r * 1.38);
-    halo.addColorStop(0, `rgba(59, 130, 246, ${0.22 + currentAmp * 0.16})`);
-    halo.addColorStop(0.5, `rgba(124, 58, 237, ${0.14 + currentAmp * 0.12})`);
+    halo.addColorStop(0, `rgba(74, 127, 167, ${0.26 + currentAmp * 0.18})`);
+    halo.addColorStop(0.5, `rgba(179, 207, 229, ${0.20 + currentAmp * 0.14})`);
     halo.addColorStop(1, "rgba(246, 250, 253, 0)");
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(CX, cy, r * 1.38, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Deep dark-navy translucent spherical core (like the reference centre)
+    // 2. Deep #0A1931 -> #1A3D63 -> #4A7FA7 translucent spherical core
     const core = ctx.createRadialGradient(
       CX, cy - r * 0.22, r * 0.1,
       CX, cy + r * 0.18, r * 1.02
     );
-    core.addColorStop(0, "rgba(10, 25, 49, 0.92)");
-    core.addColorStop(0.55, "rgba(10, 25, 49, 0.88)");
-    core.addColorStop(0.82, "rgba(30, 58, 138, 0.86)");
-    core.addColorStop(1, "rgba(59, 130, 246, 0.75)");
+    core.addColorStop(0, "rgba(10, 25, 49, 0.94)");
+    core.addColorStop(0.55, "rgba(10, 25, 49, 0.90)");
+    core.addColorStop(0.82, "rgba(26, 61, 99, 0.88)");
+    core.addColorStop(1, "rgba(74, 127, 167, 0.82)");
     ctx.fillStyle = core;
     ctx.beginPath();
     ctx.arc(CX, cy, r - 1, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3. Internal bottom cobalt-blue luminous crescent (from reference image)
+    // 3. Internal bottom #4A7FA7 / #B3CFE5 luminous crescent
     const innerGlow = ctx.createRadialGradient(
       CX, cy + r * 0.45, r * 0.08,
       CX, cy + r * 0.35, r * 0.9
     );
-    innerGlow.addColorStop(0, `rgba(59, 130, 246, ${0.42 + currentAmp * 0.22})`);
-    innerGlow.addColorStop(0.6, `rgba(99, 102, 241, ${0.16 + currentAmp * 0.12})`);
+    innerGlow.addColorStop(0, `rgba(179, 207, 229, ${0.42 + currentAmp * 0.24})`);
+    innerGlow.addColorStop(0.6, `rgba(74, 127, 167, ${0.24 + currentAmp * 0.14})`);
     innerGlow.addColorStop(1, "rgba(10, 25, 49, 0)");
     ctx.fillStyle = innerGlow;
     ctx.beginPath();
     ctx.arc(CX, cy, r - 2, 0, Math.PI * 2);
     ctx.fill();
 
-    // 4. Overlapping neon blue, violet, and luminous highlight ring trails
+    // 4. Overlapping fluid ring trails strictly using the 5-colour palette
     const ampScale = 0.65 + currentAmp * 1.45;
-    drawRingTrail(CX, cy, r + 1, t, 0.0, 2, ampScale, "#2563EB", 4.5, 0.75);
-    drawRingTrail(CX, cy, r - 1, t, 1.4, 3, ampScale, "#7C3AED", 3.5, 0.82);
-    drawRingTrail(CX, cy, r + 0.5, t, 2.7, 2, ampScale * 0.9, "#6366F1", 2.8, 0.88);
-    drawRingTrail(CX, cy, r - 0.5, t, 4.1, 4, ampScale * 0.75, "#A78BFA", 2.0, 0.78);
-    drawRingTrail(CX, cy, r, t, 5.2, 3, ampScale * 0.65, "#E0E7FF", 1.3, 0.85);
+    drawRingTrail(CX, cy, r + 1, t, 0.0, 2, ampScale, "#1A3D63", 4.5, 0.85);
+    drawRingTrail(CX, cy, r - 1, t, 1.4, 3, ampScale, "#4A7FA7", 3.5, 0.88);
+    drawRingTrail(CX, cy, r + 0.5, t, 2.7, 2, ampScale * 0.9, "#B3CFE5", 2.8, 0.90);
+    drawRingTrail(CX, cy, r - 0.5, t, 4.1, 4, ampScale * 0.75, "#4A7FA7", 2.0, 0.82);
+    drawRingTrail(CX, cy, r, t, 5.2, 3, ampScale * 0.65, "#F6FAFD", 1.3, 0.90);
 
     requestAnimationFrame(draw);
   }

@@ -31,11 +31,12 @@ function updatePageRoute() {
     $("adminApp").classList.add("hidden");
     $("studentApp").classList.remove("hidden");
     const email = studentSession.email || "student@college.edu";
-    const namePart = email.split("@")[0].replace(/[._-]/g, " ");
+    const namePart = studentSession.displayName || email.split("@")[0].replace(/[._-]/g, " ");
     const display = namePart.replace(/\b\w/g, c => c.toUpperCase());
     $("studentProfileName").textContent = display || "Student";
     $("studentProfileEmail").textContent = email;
-    $("studentAvatarInitials").textContent = (display || "ST").slice(0, 2).toUpperCase();
+    const initials = display.split(/\s+/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+    $("studentAvatarInitials").textContent = initials || "ST";
   } else {
     $("loginPage").classList.remove("hidden");
     $("studentApp").classList.add("hidden");
@@ -52,7 +53,33 @@ document.querySelectorAll(".toggle-pw").forEach(btn => {
   });
 });
 
-// Student Login (session-based entry since backend has no separate student auth endpoint)
+let isStudentSignUpMode = false;
+
+function setStudentAuthUser(user) {
+  studentSession = {
+    uid: user.uid,
+    email: user.email,
+    displayName: user.displayName || "",
+    provider: user.providerData?.[0]?.providerId || "password",
+    loggedInAt: Date.now()
+  };
+  sessionStorage.setItem("aimlStudentSession", JSON.stringify(studentSession));
+  updatePageRoute();
+}
+
+// Toggle between Sign In and Create Account
+$("toggleStudentAuthMode")?.addEventListener("click", () => {
+  isStudentSignUpMode = !isStudentSignUpMode;
+  $("studentLoginError").textContent = "";
+  $("studentLoginHeading").textContent = isStudentSignUpMode ? "Create Account" : "Welcome Back";
+  $("studentLoginSub").textContent = isStudentSignUpMode ? "Register with your email" : "Sign in to continue";
+  $("studentSubmitBtn").textContent = isStudentSignUpMode ? "Sign Up" : "Login";
+  $("toggleStudentAuthMode").textContent = isStudentSignUpMode
+    ? "Already have an account? Login"
+    : "New student? Create account";
+});
+
+// Student Email/Password Login & Sign Up (Firebase Auth)
 $("studentLoginForm").onsubmit = async e => {
   e.preventDefault();
   $("studentLoginError").textContent = "";
@@ -62,11 +89,80 @@ $("studentLoginForm").onsubmit = async e => {
     $("studentLoginError").textContent = "Please enter your email and password.";
     return;
   }
-  studentSession = { email, loggedInAt: Date.now() };
-  sessionStorage.setItem("aimlStudentSession", JSON.stringify(studentSession));
-  updatePageRoute();
-  toast("Welcome to AIML Assistant!");
+
+  const submitBtn = $("studentSubmitBtn");
+  submitBtn.disabled = true;
+  try {
+    const user = isStudentSignUpMode
+      ? await FirebaseAuthService.signUpWithEmail(email, password)
+      : await FirebaseAuthService.signInWithEmail(email, password);
+    setStudentAuthUser(user);
+    toast(isStudentSignUpMode ? "Account created! Welcome to AIML Assistant." : "Welcome to AIML Assistant!");
+  } catch (err) {
+    $("studentLoginError").textContent = FirebaseAuthService.formatError(err);
+  } finally {
+    submitBtn.disabled = false;
+  }
 };
+
+// Continue with Google (Firebase Auth)
+$("googleSignInBtn")?.addEventListener("click", async () => {
+  $("studentLoginError").textContent = "";
+  const btn = $("googleSignInBtn");
+  btn.disabled = true;
+  try {
+    const user = await FirebaseAuthService.signInWithGoogle();
+    if (user) {
+      setStudentAuthUser(user);
+      toast(`Welcome, ${user.displayName || user.email}!`);
+    }
+  } catch (err) {
+    $("studentLoginError").textContent = FirebaseAuthService.formatError(err);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Student Forgot Password (Firebase Auth)
+$("forgotStudentBtn")?.addEventListener("click", async () => {
+  $("studentLoginError").textContent = "";
+  const email = $("studentEmail").value.trim();
+  if (!email) {
+    $("studentLoginError").textContent = "Enter your email address above first to reset your password.";
+    $("studentEmail").focus();
+    return;
+  }
+  try {
+    await FirebaseAuthService.resetPassword(email);
+    toast("Password reset email sent. Check your inbox.");
+  } catch (err) {
+    $("studentLoginError").textContent = FirebaseAuthService.formatError(err);
+  }
+});
+
+// Keep Firebase Auth state synced & handle redirect sign-in if used
+if (window.FirebaseAuthService?.init()) {
+  FirebaseAuthService.handleRedirectResult()
+    .then(user => {
+      if (user && !adminToken) {
+        setStudentAuthUser(user);
+        toast(`Welcome, ${user.displayName || user.email}!`);
+      }
+    })
+    .catch(err => {
+      $("studentLoginError").textContent = FirebaseAuthService.formatError(err);
+    });
+
+  FirebaseAuthService.onAuthStateChanged(user => {
+    if (user && !adminToken) {
+      setStudentAuthUser(user);
+    } else if (!user && studentSession) {
+      studentSession = null;
+      sessionStorage.removeItem("aimlStudentSession");
+      updatePageRoute();
+    }
+  });
+}
 
 // Admin Login (authenticates with real backend POST /api/admin/login)
 $("loginForm").onsubmit = async e => {
@@ -85,6 +181,9 @@ $("loginForm").onsubmit = async e => {
     if (!response.ok) throw new Error(data.detail || "Invalid credentials");
     adminToken = data.token;
     sessionStorage.setItem("aimlAdminToken", adminToken);
+    studentSession = null;
+    sessionStorage.removeItem("aimlStudentSession");
+    window.FirebaseAuthService?.signOut().catch(() => {});
     $("secAdminUser").textContent = $("adminUsername").value.trim();
     updatePageRoute();
     toast("Welcome, administrator");
@@ -132,7 +231,8 @@ $("studentProfileBtn").onclick = e => {
 };
 document.addEventListener("click", () => $("studentProfileMenu")?.classList.add("hidden"));
 
-$("studentLogoutBtn").onclick = () => {
+$("studentLogoutBtn").onclick = async () => {
+  try { await window.FirebaseAuthService?.signOut(); } catch (_) {}
   studentSession = null;
   sessionStorage.removeItem("aimlStudentSession");
   ChatAssistant.reset();

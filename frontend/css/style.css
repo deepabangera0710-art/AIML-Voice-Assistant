@@ -316,6 +316,83 @@ body {
   text-decoration: underline;
 }
 
+.auth-divider {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 12px;
+  color: var(--steel);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--glass-border);
+}
+
+.btn-google-auth {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border-strong);
+  background: rgba(246, 250, 253, 0.90);
+  backdrop-filter: blur(12px);
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform .15s, background .15s, border-color .15s, box-shadow .15s;
+}
+
+.btn-google-auth:hover {
+  transform: translateY(-1px);
+  background: rgba(179, 207, 229, 0.28);
+  border-color: var(--navy);
+  box-shadow: var(--shadow-glass);
+}
+
+.btn-google-auth:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+.student-auth-links {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.auth-link-btn {
+  border: 0;
+  background: none;
+  color: var(--ocean);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+.auth-link-btn:hover {
+  color: var(--navy);
+  text-decoration: underline;
+}
+
 .error-text {
   color: var(--navy);
   background: rgba(179, 207, 229, 0.35);

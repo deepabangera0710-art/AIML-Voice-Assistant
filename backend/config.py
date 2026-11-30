@@ -6,7 +6,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     app_name: str = "AIML Department Campus Assistant"
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     admin_username: str = "admin"
     admin_password: str = "change-this-password"
     session_secret: str = "change-this-secret-before-deployment"

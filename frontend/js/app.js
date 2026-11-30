@@ -71,7 +71,11 @@ $("loginForm").onsubmit = async e => {
     const response = await fetch(`${API_BASE}/api/admin/login`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("adminUsername").value,password:$("adminPassword").value})});
     const data=await response.json(); if(!response.ok) throw new Error(data.detail || "Login failed");
     adminToken=data.token; sessionStorage.setItem("aimlAdminToken",adminToken); renderAdmin(); toast("Welcome, administrator");
-  } catch(err) {$("loginError").textContent=err.message;}
+  } catch(err) {
+    $("loginError").textContent = err instanceof TypeError
+      ? `Cannot reach the backend at ${API_BASE}. Confirm FastAPI is running and that CORS_ORIGINS allows this frontend.`
+      : err.message;
+  }
 };
 async function adminFetch(path, options={}) {
   const headers = {...(options.headers||{}), Authorization:`Bearer ${adminToken}`};

@@ -1,4 +1,4 @@
-const API_BASE = "http://127.0.0.1:8001";
+const API_BASE = "http://127.0.0.1:8000";
 window.ChatAssistant = {
   history: [],
   async send(question) {
@@ -24,7 +24,13 @@ window.ChatAssistant = {
       if (document.getElementById("autoSpeak")?.checked) window.VoiceAssistant.speak(data.answer);
     } catch (error) {
       this.removeTyping();
-      this.addMessage("assistant", `I couldn't connect to the assistant service. ${error.message}\n\nPlease check that the backend is running and your Groq API key is configured.`);
+      const connectionError = error instanceof TypeError;
+      const message = connectionError
+        ? `Cannot reach the backend at ${API_BASE}. Confirm FastAPI is running and that CORS_ORIGINS allows this frontend.`
+        : error.message;
+      const prefix = connectionError ? "I couldn't connect to the assistant service." : "The assistant could not process this question.";
+      const hint = connectionError ? "Check the backend and its CORS configuration." : "Check the backend terminal for details.";
+      this.addMessage("assistant", `${prefix} ${message}\n\n${hint}`);
     } finally {
       sendButton.disabled = false;
       document.getElementById("questionInput").focus();

@@ -19,7 +19,7 @@ window.ChatAssistant = {
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Request failed");
       this.removeTyping();
-      this.addMessage("assistant", data.answer, data.sources || []);
+      this.addMessage("assistant", data.answer, data.sources || [], data.documents || []);
       this.history.push({role:"assistant", content:data.answer});
       if (document.getElementById("autoSpeak")?.checked) window.VoiceAssistant.speak(data.answer);
     } catch (error) {
@@ -36,13 +36,24 @@ window.ChatAssistant = {
       document.getElementById("questionInput").focus();
     }
   },
-  addMessage(role, content, sources=[]) {
+  addMessage(role, content, sources=[], documents=[]) {
     const area = document.getElementById("chatMessages");
     const wrap = document.createElement("div"); wrap.className = `message ${role}`;
     const avatar = document.createElement("div"); avatar.className = "message-avatar"; avatar.textContent = role === "user" ? "YOU" : "AI";
     const bodyWrap = document.createElement("div");
     const body = document.createElement("div"); body.className = "message-body"; body.textContent = content;
     bodyWrap.appendChild(body);
+
+    // Render document attachment cards when documents are returned
+    if (documents.length > 0) {
+      const attachments = document.createElement("div");
+      attachments.className = "document-attachments";
+      documents.forEach(doc => {
+        attachments.appendChild(this._createDocumentCard(doc));
+      });
+      bodyWrap.appendChild(attachments);
+    }
+
     if (sources.length) {
       const source = document.createElement("div"); source.className = "source-line"; source.textContent = "Sources: " + sources.join(", ");
       bodyWrap.appendChild(source);
@@ -55,6 +66,46 @@ window.ChatAssistant = {
       actions.append(speak, stop, copy); bodyWrap.appendChild(actions);
     }
     wrap.append(avatar, bodyWrap); area.appendChild(wrap); area.scrollTop = area.scrollHeight;
+  },
+  _createDocumentCard(doc) {
+    const card = document.createElement("div");
+    card.className = "doc-card";
+
+    const iconWrap = document.createElement("div");
+    iconWrap.className = "doc-card-icon";
+    iconWrap.textContent = (doc.file_type || "PDF").toUpperCase();
+
+    const info = document.createElement("div");
+    info.className = "doc-card-info";
+
+    const name = document.createElement("strong");
+    name.textContent = doc.filename;
+
+    const meta = document.createElement("small");
+    const typePart = (doc.file_type || "pdf").toUpperCase() + " Document";
+    const sizePart = doc.file_size ? " · " + this._formatSize(doc.file_size) : "";
+    meta.textContent = typePart + sizePart;
+
+    info.appendChild(name);
+    info.appendChild(meta);
+
+    const btn = document.createElement("a");
+    btn.className = "doc-card-download";
+    btn.href = `${API_BASE}/api/documents/${doc.document_id}/download`;
+    btn.target = "_blank";
+    btn.rel = "noopener";
+    btn.download = doc.filename;
+    btn.innerHTML = '<span class="dl-icon">↓</span> Download PDF';
+
+    card.appendChild(iconWrap);
+    card.appendChild(info);
+    card.appendChild(btn);
+    return card;
+  },
+  _formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   },
   addTyping() {
     const el = document.createElement("div"); el.className = "typing"; el.id = "typingIndicator"; el.textContent = "✦ Searching department documents...";

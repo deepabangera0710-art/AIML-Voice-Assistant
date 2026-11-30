@@ -1,5 +1,6 @@
 import hashlib
 import io
+import os
 import re
 from pathlib import Path
 from pypdf import PdfReader
@@ -79,6 +80,59 @@ def list_documents() -> list[dict]:
                 docs[key] = {"document_id": key, "filename": meta["filename"], "chunks": 0}
             docs[key]["chunks"] += 1
     return sorted(docs.values(), key=lambda x: x["filename"].lower())
+
+def list_documents_public() -> list[dict]:
+    """Return document metadata accessible to students (no admin token needed).
+    Includes document_id, original filename, file extension, and file size."""
+    docs = list_documents()
+    enriched = []
+    for doc in docs:
+        doc_id = doc["document_id"]
+        # Find the stored file on disk to get extension and size
+        file_ext = ""
+        file_size = 0
+        for ext in ALLOWED_EXTENSIONS:
+            candidate = DOCUMENTS_DIR / f"{doc_id}{ext}"
+            if candidate.exists():
+                file_ext = ext.lstrip(".")
+                file_size = candidate.stat().st_size
+                break
+        enriched.append({
+            "document_id": doc_id,
+            "filename": doc["filename"],
+            "file_type": file_ext,
+            "file_size": file_size,
+        })
+    return enriched
+
+def get_document_path(document_id: str) -> tuple[Path, str] | None:
+    """Return (path_on_disk, original_filename) for a document, or None if not found."""
+    for ext in ALLOWED_EXTENSIONS:
+        candidate = DOCUMENTS_DIR / f"{document_id}{ext}"
+        if candidate.exists():
+            # Look up original filename from the vector store metadata
+            collection = get_collection()
+            results = collection.get(where={"document_id": document_id}, include=["metadatas"])
+            original_name = document_id + ext
+            if results.get("metadatas"):
+                original_name = results["metadatas"][0].get("filename", original_name)
+            return candidate, original_name
+    return None
+
+def search_documents(query: str) -> list[dict]:
+    """Search documents by filename keywords. Returns matching documents."""
+    all_docs = list_documents_public()
+    if not query or not query.strip():
+        return all_docs
+    terms = query.lower().split()
+    scored = []
+    for doc in all_docs:
+        name_lower = doc["filename"].lower()
+        score = sum(1 for term in terms if term in name_lower)
+        if score > 0:
+            scored.append((score, doc))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [doc for _, doc in scored]
 
 def delete_document(document_id: str) -> bool:
     collection = get_collection()

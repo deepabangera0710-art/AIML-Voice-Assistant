@@ -264,12 +264,27 @@ $("quickSearchDocBtn").onclick = () => {
 };
 $("quickViewAnnouncements").onclick = () => showStudentView("notifications");
 
-// Quick-action pills below composer
-document.querySelectorAll(".quick-pill.suggestion").forEach(btn => {
-  btn.addEventListener("click", () => {
-    showStudentView("chat");
-    ChatAssistant.send(btn.dataset.question);
-  });
+// 4 Quick-action buttons below composer
+$("quickAskBtn")?.addEventListener("click", () => {
+  showStudentView("chat");
+  const input = $("questionInput");
+  if (input?.value.trim()) {
+    $("sendButton").click();
+  } else {
+    input?.focus();
+    toast("Type or speak your academic question!");
+  }
+});
+$("quickSummarizeBtn")?.addEventListener("click", () => {
+  showStudentView("chat");
+  ChatAssistant.startSummarizeFlow();
+});
+$("quickQuizBtn")?.addEventListener("click", () => {
+  showStudentView("chat");
+  ChatAssistant.startQuizFlow();
+});
+$("quickStudyMaterialsBtn")?.addEventListener("click", () => {
+  showStudentView("materials");
 });
 
 // Composer send & textarea auto-resize

@@ -300,3 +300,36 @@ def reindex_all() -> dict:
                 drive_doc["document_id"], "failed", chunks=0, processing_error=str(exc)
             )
     return {"documents": len(results), "chunks": sum(x["chunks"] for x in results)}
+
+
+def ensure_drive_documents_indexed() -> int:
+    """Index any Subject-Wise Drive documents that are missing from ChromaDB."""
+    collection = get_collection()
+    existing_metas = (collection.get(include=["metadatas"]).get("metadatas") or [])
+    indexed_ids = {m.get("document_id") for m in existing_metas if m and m.get("document_id")}
+    synced = 0
+    for drive_doc in drive_db.list_all_drive_documents():
+        doc_id = drive_doc["document_id"]
+        if doc_id in indexed_ids:
+            continue
+        file_path = config.DRIVE_STORAGE_DIR / drive_doc["subject_id"] / drive_doc["storage_filename"]
+        if not file_path.is_file():
+            continue
+        try:
+            res = index_document_chunks(
+                doc_id,
+                drive_doc["document_name"],
+                file_path.read_bytes(),
+                extra_metadata={
+                    "subject_id": drive_doc["subject_id"],
+                    "subject_name": drive_doc.get("subject_name", ""),
+                    "source": "subject_drive",
+                },
+            )
+            drive_db.update_document_indexing(doc_id, "indexed", chunks=res["chunks"])
+            synced += 1
+        except Exception as exc:
+            drive_db.update_document_indexing(
+                doc_id, "failed", chunks=0, processing_error=str(exc)
+            )
+    return synced

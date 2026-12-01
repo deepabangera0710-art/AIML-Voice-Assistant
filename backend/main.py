@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.config import settings, DOCUMENTS_DIR, CHROMA_DIR, DRIVE_STORAGE_DIR
 from backend.database import drive_db
+from backend.services.document_service import ensure_drive_documents_indexed
 from backend.routes.chat import router as chat_router
 from backend.routes.auth import router as auth_router
 from backend.routes.documents import router as documents_router
@@ -35,6 +36,12 @@ def prepare_directories():
     CHROMA_DIR.mkdir(parents=True, exist_ok=True)
     DRIVE_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
     drive_db.init_db()
+    try:
+        synced = ensure_drive_documents_indexed()
+        if synced:
+            logger.info("Synced %d Subject-Wise Drive document(s) into ChromaDB", synced)
+    except Exception as exc:
+        logger.warning("Startup Drive sync skipped: %s", exc)
     logger.info("AIML assistant started")
 
 @app.get("/api/health", tags=["health"])

@@ -201,14 +201,22 @@ $("forgotAdminBtn").onclick = () => {
 // ══════════════════════════════════════════════════════════════
 // STUDENT NAVIGATION & SUBVIEWS
 // ══════════════════════════════════════════════════════════════
+let currentStudentView = "chat";
+
 function showStudentView(view) {
+  if (!view) return;
+  const isSameView = currentStudentView === view;
+  currentStudentView = view;
+
   $("studentChatSection").classList.toggle("hidden", view !== "chat");
   $("studentMaterialsSection").classList.toggle("hidden", view !== "materials");
   $("studentSettingsSection").classList.toggle("hidden", view !== "settings");
   $("studentNotificationsSection").classList.toggle("hidden", view !== "notifications");
   document.querySelectorAll(".s-pill").forEach(b => b.classList.toggle("active", b.dataset.sview === view));
 
-  if (view === "materials") loadPublicMaterials();
+  if (isSameView && view === "materials") return;
+
+  if (view === "materials") window.StudentDrive?.onOpen();
   if (view === "settings") syncSettingsUI();
   if (view === "notifications") renderNotifications("studentNotificationsList");
 }
@@ -235,6 +243,9 @@ $("studentLogoutBtn").onclick = async () => {
   try { await window.FirebaseAuthService?.signOut(); } catch (_) {}
   studentSession = null;
   sessionStorage.removeItem("aimlStudentSession");
+  currentStudentView = "chat";
+  showStudentView("chat");
+  window.StudentDrive?.resetToRoot();
   ChatAssistant.reset();
   updatePageRoute();
   toast("Signed out");
@@ -280,103 +291,61 @@ $("questionInput").addEventListener("input", e => {
   e.target.style.height = Math.min(e.target.scrollHeight, 130) + "px";
 });
 
-// ─── Public Study Materials (for students) ───
-async function loadPublicMaterials(query = "") {
-  const grid = $("studentMaterialsGrid");
-  grid.innerHTML = '<p class="muted small">Loading study materials...</p>';
-  try {
-    const endpoint = query.trim()
-      ? `/api/documents/search?q=${encodeURIComponent(query.trim())}`
-      : "/api/documents/available";
-    const res = await fetch(`${API_BASE}${endpoint}`);
-    const data = await res.json();
-    const docs = data.documents || [];
-    grid.innerHTML = "";
-    if (!docs.length) {
-      grid.innerHTML = '<p class="muted small">No study materials found.</p>';
-      return;
-    }
-    docs.forEach(doc => grid.appendChild(ChatAssistant._createDocumentCard(doc)));
-  } catch (err) {
-    grid.innerHTML = '<p class="error-text">Could not load study materials. Confirm backend is running.</p>';
-  }
+// Student Study Materials delegating to StudentDrive (frontend/js/student-drive.js)
+function loadPublicMaterials() {
+  window.StudentDrive?.onOpen();
 }
-
-let searchTimer = null;
-$("studentDocSearch")?.addEventListener("input", e => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => loadPublicMaterials(e.target.value), 250);
-});
 
 // ══════════════════════════════════════════════════════════════
 // VOICE & ORB STATE INTEGRATION
 // ══════════════════════════════════════════════════════════════
 $("micButton").onclick = () => {
-  const button = $("micButton");
-  if (VoiceAssistant.conversationMode) {
-    VoiceAssistant.stop();
+  const S = VoiceAssistant.STATES;
+
+  // If currently speaking, stop TTS cleanly
+  if (VoiceAssistant.state === S.SPEAKING) {
     VoiceAssistant.stopSpeaking();
-    button.classList.remove("listening");
-    window.OrbController?.setState("idle");
-    toast("Voice conversation stopped");
+    toast("Audio stopped");
     return;
   }
 
-  VoiceAssistant.conversationMode = true;
+  // If currently listening, manual stop: submit captured speech if present, else cancel
+  if (VoiceAssistant.conversationMode) {
+    VoiceAssistant.stop(true);
+    toast("Microphone stopped");
+    return;
+  }
+
+  // Do not start a new recording while a response is still being generated
+  if (VoiceAssistant.isBusy()) {
+    toast("Please wait for the current answer to finish.");
+    return;
+  }
+
   $("autoSpeak").checked = true;
-  window.OrbController?.setState("listening");
 
   VoiceAssistant.start(
-    text => {
-      $("questionInput").value = text;
-      button.classList.remove("listening");
-      window.OrbController?.setState("thinking");
-      toast("Sending your question");
-      VoiceAssistant.stop();
-      ChatAssistant.send(text);
+    (fullTranscript, utteranceId) => {
+      $("questionInput").value = "";
+      $("questionInput").style.height = "auto";
+      ChatAssistant.send(fullTranscript, utteranceId);
     },
-    state => {
-      button.classList.toggle("listening", state === "listening");
-      if (state === "listening") window.OrbController?.setState("listening");
-      else if (state === "unsupported") {
-        VoiceAssistant.stop();
-        window.OrbController?.setState("idle");
-        toast("Speech recognition is not supported in this browser. Try Chrome or Edge.");
-      } else if (state === "idle") {
-        if (!window.speechSynthesis?.speaking) window.OrbController?.setState("idle");
-      } else if (state !== "listening") {
-        toast("Microphone issue: " + state);
+    (state, detail) => {
+      if (state === S.ERROR) {
+        if (detail === "unsupported") {
+          toast("Speech recognition is not supported in this browser. Try Chrome or Edge.");
+        } else if (detail === "not-allowed" || detail === "service-not-allowed") {
+          toast("Microphone permission denied. Please allow microphone access.");
+        } else if (detail === "audio-capture") {
+          toast("No microphone was detected on this device.");
+        } else if (detail === "network") {
+          toast("Speech service network error. Check your internet connection.");
+        } else if (detail) {
+          toast("Voice error: " + detail);
+        }
       }
     }
   );
-};
-
-// Wrap ChatAssistant.send & VoiceAssistant.speak to drive orb states smoothly
-const _origChatSend = ChatAssistant.send.bind(ChatAssistant);
-ChatAssistant.send = async function (question) {
-  window.OrbController?.setState("thinking");
-  try {
-    await _origChatSend(question);
-  } finally {
-    if (!window.speechSynthesis?.speaking && !VoiceAssistant.conversationMode) {
-      window.OrbController?.setState("idle");
-    }
-  }
-};
-
-const _origSpeak = VoiceAssistant.speak.bind(VoiceAssistant);
-VoiceAssistant.speak = function (text) {
-  window.OrbController?.setState("speaking");
-  const result = _origSpeak(text);
-  if ("speechSynthesis" in window) {
-    const checkEnd = setInterval(() => {
-      if (!window.speechSynthesis.speaking) {
-        clearInterval(checkEnd);
-        window.OrbController?.setState("idle");
-      }
-    }, 200);
-  }
-  return result;
 };
 
 // ══════════════════════════════════════════════════════════════

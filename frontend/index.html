@@ -263,19 +263,43 @@
     </div>
   </main>
 
-  <!-- Student Study Materials Sub-view -->
+  <!-- Student Study Materials Sub-view (Google Drive-style Subject-Wise Drive) -->
   <section id="studentMaterialsSection" class="student-subview hidden">
-    <div class="subview-header">
-      <div>
-        <h2>Study Materials</h2>
-        <p>Download complete PDFs and documents uploaded by your department.</p>
+    <div class="sd-header-card">
+      <div class="sd-header-top">
+        <div>
+          <h2>Subject-Wise Study Materials</h2>
+          <p>Browse department subject folders, preview PDFs, and download notes.</p>
+        </div>
+        <div class="sd-header-actions">
+          <button type="button" class="sd-btn-secondary hidden" id="smBackBtn">← All Subjects</button>
+          <button type="button" class="sd-btn-secondary" id="smRefreshBtn">↻ Refresh</button>
+        </div>
       </div>
-      <div class="search-pill-box">
-        <span>🔍</span>
-        <input id="studentDocSearch" type="text" placeholder="Search notes by module or subject...">
+
+      <div id="smBreadcrumb" class="sd-breadcrumb hidden">
+        <button type="button" class="sd-crumb-link" id="smCrumbRootBtn">Study Materials</button>
+        <span class="sd-crumb-sep">&gt;</span>
+        <span id="smCrumbSubject" class="sd-crumb-current"></span>
+      </div>
+
+      <div class="sd-toolbar" style="margin-top: 14px;">
+        <div class="sd-search-box">
+          <span>🔍</span>
+          <input id="studentDocSearch" type="text" placeholder="Search subjects and documents...">
+        </div>
+        <div class="sd-toolbar-right">
+          <div class="sd-view-toggle" role="group" aria-label="View mode">
+            <button type="button" class="sd-view-btn active" id="smGridBtn" title="Grid view">⊞ Grid</button>
+            <button type="button" class="sd-view-btn" id="smListBtn" title="List view">☰ List</button>
+          </div>
+        </div>
       </div>
     </div>
-    <div id="studentMaterialsGrid" class="materials-grid"></div>
+
+    <div id="smContent" class="sd-content">
+      <div class="sd-empty-state"><p>Loading subject folders...</p></div>
+    </div>
   </section>
 
   <!-- Student Settings Sub-view -->
@@ -840,5 +864,6 @@
 <script src="js/orb.js"></script>
 <script src="js/app.js"></script>
 <script src="js/subject-drive.js"></script>
+<script src="js/student-drive.js"></script>
 </body>
 </html>

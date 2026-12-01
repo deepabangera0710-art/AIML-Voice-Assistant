@@ -19,6 +19,65 @@
   flex-wrap: wrap;
 }
 
+.sd-header-card {
+  background: var(--glass-card);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-glass);
+  margin-bottom: 20px;
+}
+
+.sd-header-card h2 {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy);
+  letter-spacing: -0.3px;
+}
+
+.sd-header-card p {
+  font-size: 13px;
+  color: var(--steel);
+  margin-top: 4px;
+}
+
+.sd-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sd-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Smooth lightweight transitions */
+.student-subview:not(.hidden),
+.sd-fade-enter {
+  animation: sdFadeSlide 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sdFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sd-modal-backdrop:not(.hidden) .sd-modal {
+  animation: sdFadeSlide 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .sd-header-actions {
   display: flex;
   align-items: center;
@@ -983,7 +1042,7 @@
   overflow: auto;
   border: 1px solid var(--glass-border);
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--frost);
 }
 
 .sd-preview-iframe {

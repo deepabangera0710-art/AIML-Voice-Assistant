@@ -220,3 +220,60 @@ def reindex_drive_document(document_id: str, _: str = Depends(require_admin)):
         return drive_service.reindex_drive_document(document_id)
     except (LookupError, ValueError) as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+# ── Public Student Portal Read-Only Drive Endpoints ──────────────────
+
+@router.get("/public/subjects")
+def public_list_subjects():
+    """List all subject folders and their document counts for students."""
+    return drive_service.list_subjects_summary()
+
+
+@router.get("/public/subjects/{subject_id}")
+def public_get_subject(subject_id: str):
+    """Get a single subject folder and all documents uploaded under it."""
+    details = drive_service.get_subject_details(subject_id)
+    if not details:
+        raise HTTPException(status_code=404, detail="Subject not found.")
+    return details
+
+
+@router.get("/public/documents/{document_id}/download")
+def public_download_drive_document(document_id: str):
+    """Download an uploaded study material file for students."""
+    try:
+        file_path, doc = drive_service.get_drive_document_file(document_id)
+    except (LookupError, ValueError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    media_type = _MEDIA_TYPES.get(file_path.suffix.lower(), "application/octet-stream")
+    safe_name = _safe_header_filename(doc["document_name"])
+    return FileResponse(
+        path=str(file_path),
+        media_type=media_type,
+        filename=safe_name,
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
+
+
+@router.get("/public/documents/{document_id}/preview")
+def public_preview_drive_document(
+    document_id: str,
+    mode: str = Query(default="meta"),
+):
+    """Preview an uploaded PDF (mode=raw) or extracted text (mode=meta) for students."""
+    try:
+        if mode == "raw":
+            file_path, doc = drive_service.get_drive_document_file(document_id)
+            media_type = _MEDIA_TYPES.get(file_path.suffix.lower(), "application/octet-stream")
+            safe_name = _safe_header_filename(doc["document_name"])
+            return FileResponse(
+                path=str(file_path),
+                media_type=media_type,
+                headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+            )
+        return drive_service.get_drive_document_preview(document_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

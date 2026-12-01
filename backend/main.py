@@ -1,10 +1,12 @@
 import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from backend.config import settings, DOCUMENTS_DIR, CHROMA_DIR
+from backend.config import settings, DOCUMENTS_DIR, CHROMA_DIR, DRIVE_STORAGE_DIR
+from backend.database import drive_db
 from backend.routes.chat import router as chat_router
 from backend.routes.auth import router as auth_router
 from backend.routes.documents import router as documents_router
+from backend.routes.drive import router as drive_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("aiml-assistant")
@@ -19,17 +21,20 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
 app.include_router(chat_router)
 app.include_router(auth_router)
 app.include_router(documents_router)
+app.include_router(drive_router)
 
 @app.on_event("startup")
 def prepare_directories():
     DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
     CHROMA_DIR.mkdir(parents=True, exist_ok=True)
+    DRIVE_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+    drive_db.init_db()
     logger.info("AIML assistant started")
 
 @app.get("/api/health", tags=["health"])

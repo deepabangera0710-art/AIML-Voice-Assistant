@@ -20,3 +20,5 @@ settings = Settings()
 DATA_DIR = ROOT_DIR / "data"
 DOCUMENTS_DIR = DATA_DIR / "documents"
 CHROMA_DIR = DATA_DIR / "chroma_db"
+DRIVE_DB_PATH = DATA_DIR / "drive.db"
+DRIVE_STORAGE_DIR = DATA_DIR / "subject_drive"

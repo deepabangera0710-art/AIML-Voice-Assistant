@@ -406,14 +406,21 @@ $("aSettingsAutoSpeak")?.addEventListener("change", e => { $("autoSpeak").checke
 // ══════════════════════════════════════════════════════════════
 // ADMIN PORTAL
 // ══════════════════════════════════════════════════════════════
+function clearAdminSession() {
+  adminToken = "";
+  sessionStorage.removeItem("aimlAdminToken");
+  showAdminView("dashboard");
+  sessionStorage.removeItem("aimlAdminView");
+  window.SubjectDrive?.resetSession();
+  updatePageRoute();
+}
+
 async function adminFetch(path, options = {}) {
   const headers = { ...(options.headers || {}), Authorization: `Bearer ${adminToken}` };
   const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   const data = await response.json().catch(() => ({}));
   if (response.status === 401) {
-    adminToken = "";
-    sessionStorage.removeItem("aimlAdminToken");
-    updatePageRoute();
+    clearAdminSession();
   }
   if (!response.ok) throw new Error(data.detail || "Admin request failed");
   return data;
@@ -426,9 +433,11 @@ function showAdminView(aview) {
   const isKbLike = ["upload-notes", "question-banks", "assignments", "announcements", "knowledge-base", "uploaded-files"].includes(aview);
   $("aview-dashboard").classList.toggle("hidden", aview !== "dashboard");
   $("aview-knowledge").classList.toggle("hidden", !isKbLike);
+  $("aview-subject-drive")?.classList.toggle("hidden", aview !== "subject-drive");
   $("aview-settings").classList.toggle("hidden", aview !== "settings");
   $("aview-notifications").classList.toggle("hidden", aview !== "notifications");
   $("aview-security").classList.toggle("hidden", aview !== "security");
+  sessionStorage.setItem("aimlAdminView", aview);
 
   if (isKbLike) {
     const titles = {
@@ -448,6 +457,7 @@ function showAdminView(aview) {
     document.querySelectorAll(".kb-tab").forEach(tab => tab.classList.toggle("active", tab.dataset.cat === currentKbCategory));
     renderKnowledgeTable();
   }
+  if (aview === "subject-drive") window.SubjectDrive?.onOpen();
   if (aview === "settings") syncSettingsUI();
   if (aview === "notifications") renderNotifications("adminNotificationsList");
 }
@@ -460,9 +470,7 @@ $("dashViewAllBtn")?.addEventListener("click", () => showAdminView("knowledge-ba
 $("adminNotifBtn")?.addEventListener("click", () => showAdminView("notifications"));
 
 $("adminLogout").onclick = () => {
-  adminToken = "";
-  sessionStorage.removeItem("aimlAdminToken");
-  updatePageRoute();
+  clearAdminSession();
   toast("Logged out");
 };
 
@@ -623,14 +631,345 @@ async function handleFileUpload(file) {
   }
 }
 
+async function handleDashboardFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  if (files.length === 1) {
+    await handleFileUpload(files[0]);
+    return;
+  }
+  let ok = 0;
+  let fail = 0;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if ($("uploadStatus")) $("uploadStatus").textContent = `Uploading (${i + 1}/${files.length}): ${f.name}...`;
+    const form = new FormData();
+    form.append("file", f);
+    try {
+      await adminFetch("/api/documents/upload", { method: "POST", body: form });
+      ok++;
+    } catch (_) {
+      fail++;
+    }
+  }
+  await loadDocuments();
+  const msg = fail ? `Uploaded ${ok} of ${files.length} files (${fail} failed).` : `Uploaded and indexed ${ok} files!`;
+  if ($("uploadStatus")) $("uploadStatus").textContent = msg;
+  toast(msg);
+}
+
+// ── Knowledge Base Multi-File Upload Queue ────────────────────
+let kbUploadQueue = [];
+let kbUploadRunning = false;
+
+function kbFormatStatusLabel(item) {
+  if (item.status === "waiting") return "Waiting to upload";
+  if (item.status === "uploading") return `Uploading ${item.progress}%`;
+  if (item.status === "processing") return "Processing...";
+  if (item.status === "success") return `Successfully uploaded (${item.chunks || 0} chunks)`;
+  return "Failed";
+}
+
+function addFilesToKbQueue(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  let added = 0;
+  files.forEach(file => {
+    const duplicate = kbUploadQueue.some(
+      q => q.file.name === file.name && q.file.size === file.size && q.status !== "success"
+    );
+    if (duplicate) return;
+    const ext = file.name.includes(".") ? file.name.split(".").pop().toUpperCase() : "FILE";
+    kbUploadQueue.push({
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      file,
+      name: file.name,
+      ext,
+      size: file.size,
+      status: "waiting", // waiting | uploading | processing | success | failed
+      progress: 0,
+      chunks: 0,
+      error: ""
+    });
+    added++;
+  });
+  if (!added && files.length) {
+    toast("Selected file(s) are already in the upload list.");
+  }
+  if ($("kbUploadSummary")) $("kbUploadSummary").classList.add("hidden");
+  renderKbUploadQueue();
+}
+
+function renderKbUploadQueue() {
+  const panel = $("kbMultiUploadPanel");
+  const list = $("kbUploadList");
+  if (!panel || !list) return;
+
+  if (!kbUploadQueue.length) {
+    panel.classList.add("hidden");
+    list.innerHTML = "";
+    return;
+  }
+  panel.classList.remove("hidden");
+
+  const waitingCount = kbUploadQueue.filter(q => q.status === "waiting").length;
+  const failedCount = kbUploadQueue.filter(q => q.status === "failed").length;
+  const successCount = kbUploadQueue.filter(q => q.status === "success").length;
+
+  if ($("kbQueueTitle")) {
+    $("kbQueueTitle").textContent = `Selected Documents (${kbUploadQueue.length})`;
+  }
+  if ($("kbUploadAllBtn")) {
+    $("kbUploadAllBtn").disabled = kbUploadRunning || waitingCount === 0;
+  }
+  if ($("kbClearAllBtn")) {
+    $("kbClearAllBtn").disabled = kbUploadRunning;
+  }
+  if ($("kbRetryFailedBtn")) {
+    $("kbRetryFailedBtn").classList.toggle("hidden", failedCount === 0);
+    $("kbRetryFailedBtn").disabled = kbUploadRunning;
+  }
+
+  // Overall progress
+  const progressWrap = $("kbOverallProgressWrap");
+  if (progressWrap) {
+    const activeOrDone = kbUploadRunning || successCount > 0 || failedCount > 0;
+    progressWrap.classList.toggle("hidden", !activeOrDone);
+    if (activeOrDone) {
+      const totalPct = Math.round(
+        kbUploadQueue.reduce((sum, q) => sum + (q.progress || 0), 0) / kbUploadQueue.length
+      );
+      const completed = successCount + failedCount;
+      $("kbOverallLabel").textContent = kbUploadRunning
+        ? `Uploading & processing (${completed}/${kbUploadQueue.length} completed)...`
+        : `Completed ${completed} of ${kbUploadQueue.length} files`;
+      $("kbOverallPct").textContent = `${totalPct}%`;
+      $("kbOverallFill").style.width = `${totalPct}%`;
+    }
+  }
+
+  list.innerHTML = "";
+  kbUploadQueue.forEach(item => {
+    const rowWrap = document.createElement("div");
+    rowWrap.className = "kb-queue-item";
+
+    const row = document.createElement("div");
+    row.className = "kb-queue-row";
+
+    const badge = document.createElement("div");
+    badge.className = "kb-q-badge";
+    badge.textContent = item.ext;
+
+    const info = document.createElement("div");
+    info.className = "kb-q-info";
+    const title = document.createElement("strong");
+    title.textContent = item.name;
+    const meta = document.createElement("small");
+    meta.textContent = `${item.ext} · ${ChatAssistant._formatSize(item.size)}`;
+    info.append(title, meta);
+
+    const statusPill = document.createElement("span");
+    statusPill.className = `kb-q-status ${item.status}`;
+    statusPill.textContent = kbFormatStatusLabel(item);
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "kb-q-remove";
+    removeBtn.textContent = "Remove";
+    removeBtn.disabled = kbUploadRunning || item.status === "uploading" || item.status === "processing";
+    removeBtn.onclick = () => {
+      kbUploadQueue = kbUploadQueue.filter(q => q.id !== item.id);
+      renderKbUploadQueue();
+    };
+
+    row.append(badge, info, statusPill, removeBtn);
+    rowWrap.appendChild(row);
+
+    if (item.status !== "waiting") {
+      const track = document.createElement("div");
+      track.className = "kb-progress-track";
+      const fill = document.createElement("div");
+      fill.className = `kb-progress-fill ${item.status === "failed" ? "kb-failed" : ""}`;
+      fill.style.width = `${item.progress}%`;
+      track.appendChild(fill);
+      rowWrap.appendChild(track);
+    }
+
+    if (item.status === "failed" && item.error) {
+      const errBox = document.createElement("div");
+      errBox.className = "kb-q-err";
+      errBox.textContent = item.error;
+      rowWrap.appendChild(errBox);
+    }
+
+    list.appendChild(rowWrap);
+  });
+}
+
+function uploadKbQueueItem(item) {
+  return new Promise(resolve => {
+    item.status = "uploading";
+    item.progress = 5;
+    item.error = "";
+    renderKbUploadQueue();
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE}/api/documents/upload`);
+    xhr.setRequestHeader("Authorization", `Bearer ${adminToken}`);
+
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) {
+        const pct = Math.max(5, Math.round((e.loaded / e.total) * 85));
+        item.progress = pct;
+        item.status = pct >= 85 ? "processing" : "uploading";
+        renderKbUploadQueue();
+      }
+    };
+
+    xhr.upload.onload = () => {
+      if (item.status === "uploading") {
+        item.status = "processing";
+        item.progress = 90;
+        renderKbUploadQueue();
+      }
+    };
+
+    xhr.onload = () => {
+      let payload = {};
+      try {
+        payload = JSON.parse(xhr.responseText || "{}");
+      } catch (_) {}
+
+      if (xhr.status === 401) {
+        clearAdminSession();
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        item.status = "success";
+        item.progress = 100;
+        item.chunks = payload.chunks || 0;
+        item.error = "";
+      } else {
+        item.status = "failed";
+        item.progress = 100;
+        item.error = payload.detail || "Upload failed";
+      }
+      renderKbUploadQueue();
+      resolve();
+    };
+
+    xhr.onerror = () => {
+      item.status = "failed";
+      item.progress = 100;
+      item.error = "Network error — could not reach backend.";
+      renderKbUploadQueue();
+      resolve();
+    };
+
+    const form = new FormData();
+    form.append("file", item.file);
+    xhr.send(form);
+  });
+}
+
+async function startKbUpload(retryOnlyFailed = false) {
+  if (kbUploadRunning) return;
+  const targets = kbUploadQueue.filter(q =>
+    retryOnlyFailed ? q.status === "failed" : q.status === "waiting"
+  );
+  if (!targets.length) return;
+
+  if ($("kbUploadSummary")) $("kbUploadSummary").classList.add("hidden");
+  kbUploadRunning = true;
+  if (retryOnlyFailed) {
+    targets.forEach(t => {
+      t.status = "waiting";
+      t.progress = 0;
+      t.error = "";
+    });
+  }
+  renderKbUploadQueue();
+
+  // Controlled concurrent uploads (2 at a time)
+  for (let i = 0; i < targets.length; i += 2) {
+    const batch = targets.slice(i, i + 2);
+    await Promise.all(batch.map(item => uploadKbQueueItem(item)));
+  }
+
+  kbUploadRunning = false;
+  await loadDocuments();
+  renderKbUploadQueue();
+
+  const succeeded = targets.filter(t => t.status === "success");
+  const failed = targets.filter(t => t.status === "failed");
+
+  if (succeeded.length) {
+    notifications.unshift({
+      id: Date.now(),
+      type: "announcement",
+      title: succeeded.length === 1 ? "New Study Material Uploaded" : `${succeeded.length} Study Materials Uploaded`,
+      body: succeeded.map(s => s.name).slice(0, 3).join(", ") + (succeeded.length > 3 ? ` +${succeeded.length - 3} more` : "") + " indexed in Knowledge Base.",
+      time: "Just now",
+      unread: true
+    });
+  }
+
+  const summary = $("kbUploadSummary");
+  if (summary) {
+    summary.textContent = failed.length
+      ? `${succeeded.length} document(s) uploaded successfully, ${failed.length} failed. You can click "Retry Failed" to re-upload only failed files.`
+      : `All ${succeeded.length} document(s) uploaded and indexed successfully!`;
+    summary.classList.remove("hidden");
+  }
+  toast(failed.length ? `${succeeded.length} uploaded, ${failed.length} failed` : `${succeeded.length} document(s) indexed!`);
+}
+
+$("kbUploadAllBtn")?.addEventListener("click", () => startKbUpload(false));
+$("kbRetryFailedBtn")?.addEventListener("click", () => startKbUpload(true));
+$("kbClearAllBtn")?.addEventListener("click", () => {
+  if (kbUploadRunning) return;
+  kbUploadQueue = [];
+  if ($("kbUploadSummary")) $("kbUploadSummary").classList.add("hidden");
+  renderKbUploadQueue();
+});
+
 $("documentFile")?.addEventListener("change", async e => {
-  await handleFileUpload(e.target.files[0]);
+  await handleDashboardFiles(e.target.files);
   e.target.value = "";
 });
-$("documentFileKB")?.addEventListener("change", async e => {
-  await handleFileUpload(e.target.files[0]);
+$("documentFileKB")?.addEventListener("change", e => {
+  addFilesToKbQueue(e.target.files);
   e.target.value = "";
 });
+
+// Drag & Drop support on Knowledge Base dropzone
+const dzKB = $("dropZoneKB");
+if (dzKB) {
+  let kbDragCounter = 0;
+  dzKB.addEventListener("dragenter", e => {
+    if (!e.dataTransfer?.types?.includes("Files")) return;
+    e.preventDefault();
+    kbDragCounter++;
+    dzKB.classList.add("kb-dragover");
+  });
+  dzKB.addEventListener("dragover", e => {
+    if (!e.dataTransfer?.types?.includes("Files")) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    dzKB.classList.add("kb-dragover");
+  });
+  dzKB.addEventListener("dragleave", e => {
+    e.preventDefault();
+    kbDragCounter = Math.max(0, kbDragCounter - 1);
+    if (kbDragCounter === 0) dzKB.classList.remove("kb-dragover");
+  });
+  dzKB.addEventListener("drop", e => {
+    e.preventDefault();
+    kbDragCounter = 0;
+    dzKB.classList.remove("kb-dragover");
+    if (e.dataTransfer.files?.length) addFilesToKbQueue(e.dataTransfer.files);
+  });
+}
 
 // Drag & Drop support on dashboard dropzone
 const dz = $("dropZoneDashboard");
@@ -640,7 +979,7 @@ if (dz) {
   dz.addEventListener("drop", async e => {
     e.preventDefault();
     dz.style.borderColor = "";
-    if (e.dataTransfer.files?.length) await handleFileUpload(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files?.length) await handleDashboardFiles(e.dataTransfer.files);
   });
 }
 

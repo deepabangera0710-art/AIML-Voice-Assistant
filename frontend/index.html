@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/subject-drive.css">
 </head>
 <body>
 
@@ -398,6 +399,7 @@
       <button class="admin-nav-item" data-aview="assignments"><span>📋</span> Assignments</button>
       <button class="admin-nav-item" data-aview="announcements"><span>📢</span> Announcements</button>
       <button class="admin-nav-item" data-aview="knowledge-base"><span>🧠</span> Knowledge Base</button>
+      <button class="admin-nav-item" data-aview="subject-drive"><span>🗂</span> Subject-Wise Drive</button>
       <button class="admin-nav-item" data-aview="uploaded-files"><span>📁</span> Uploaded Files</button>
       <button class="admin-nav-item" data-aview="settings"><span>⚙</span> Settings</button>
       <button class="admin-nav-item" data-aview="security"><span>🛡</span> Security</button>
@@ -459,8 +461,8 @@
               <div class="dz-cloud">☁↑</div>
               <strong>Drag &amp; drop files here</strong>
               <span>or <em class="link-blue">click to browse</em></span>
-              <small>Supports: PDF, DOCX, TXT</small>
-              <input id="documentFile" type="file" accept=".pdf,.docx,.txt">
+              <small>Supports: PDF, DOCX, PPTX, TXT</small>
+              <input id="documentFile" type="file" accept=".pdf,.docx,.pptx,.txt" multiple>
             </label>
             <div id="uploadStatus" class="upload-status"></div>
             <label for="documentFile" class="btn-upload-primary">Upload Files</label>
@@ -500,11 +502,39 @@
         </div>
 
         <div class="panel-card kb-upload-compact">
-          <label class="drop-zone-compact" for="documentFileKB">
+          <label class="drop-zone-compact" for="documentFileKB" id="dropZoneKB">
             <span>☁↑</span>
-            <div><strong>Drag &amp; drop files here or <em class="link-blue">click to browse</em></strong><small>Supports: PDF, DOCX, TXT (up to 15 MB)</small></div>
-            <input id="documentFileKB" type="file" accept=".pdf,.docx,.txt">
+            <div class="kb-dz-text">
+              <strong>Drag &amp; drop multiple documents here or <em class="link-blue">Browse Files</em></strong>
+              <small>Supports: PDF, DOCX, PPTX, TXT (up to 15 MB each) · Select multiple or add more before uploading</small>
+            </div>
+            <span class="kb-browse-btn-visual">Browse Files</span>
+            <input id="documentFileKB" type="file" accept=".pdf,.docx,.pptx,.txt" multiple>
           </label>
+
+          <div id="kbMultiUploadPanel" class="kb-multi-panel hidden">
+            <div class="kb-multi-head">
+              <strong id="kbQueueTitle">Selected Documents (0)</strong>
+              <div class="kb-multi-actions">
+                <button type="button" class="btn-outline hidden" id="kbRetryFailedBtn">↻ Retry Failed</button>
+                <button type="button" class="btn-outline" id="kbClearAllBtn">Clear All</button>
+                <button type="button" class="kb-btn-upload-all" id="kbUploadAllBtn">↑ Upload All</button>
+              </div>
+            </div>
+
+            <div id="kbOverallProgressWrap" class="kb-overall-progress hidden">
+              <div class="kb-overall-meta">
+                <span id="kbOverallLabel">Uploading...</span>
+                <strong id="kbOverallPct">0%</strong>
+              </div>
+              <div class="kb-progress-track">
+                <div id="kbOverallFill" class="kb-progress-fill" style="width:0%"></div>
+              </div>
+            </div>
+
+            <div id="kbUploadList" class="kb-upload-list"></div>
+            <div id="kbUploadSummary" class="kb-upload-summary hidden"></div>
+          </div>
         </div>
 
         <div class="panel-card table-card">
@@ -524,6 +554,97 @@
             </tbody>
           </table>
         </div>
+      </section>
+
+      <!-- ── View: Subject-Wise Drive (Google Drive-style Admin Module) ── -->
+      <section id="aview-subject-drive" class="aview-section hidden">
+        <div class="sd-shell">
+          <!-- Main Drive Header -->
+          <div id="sdRootHeader" class="sd-header">
+            <div class="page-head" style="margin-bottom: 0;">
+              <h1>Subject-Wise Drive</h1>
+              <p>Organize academic materials into subject folders and upload documents directly</p>
+            </div>
+            <div class="sd-header-actions">
+              <button type="button" class="sd-btn-primary" id="sdCreateSubjectBtn">+ Create Subject</button>
+            </div>
+          </div>
+
+          <!-- Inside Folder Header (Breadcrumb + Actions) -->
+          <div id="sdFolderHeader" class="sd-header hidden">
+            <div>
+              <nav class="sd-breadcrumb" aria-label="Subject folder navigation">
+                <button type="button" class="sd-crumb-link" id="sdCrumbRootBtn">Subject-Wise Drive</button>
+                <span class="sd-crumb-sep">›</span>
+                <span class="sd-crumb-current" id="sdCrumbSubject">Subject</span>
+              </nav>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h1 id="sdFolderTitle" style="font-size:24px; font-weight:800; color:var(--navy);">Subject</h1>
+                <span id="sdFolderCodeBadge" class="sd-code-pill hidden"></span>
+              </div>
+              <p id="sdFolderDesc" class="muted small" style="margin-top:4px;"></p>
+            </div>
+            <div class="sd-header-actions">
+              <button type="button" class="sd-btn-secondary" id="sdBackToDriveBtn">← All Subjects</button>
+              <button type="button" class="sd-btn-secondary" id="sdRenameActiveSubjectBtn">✏ Rename</button>
+              <button type="button" class="sd-btn-primary" id="sdFolderUploadBtn">↑ Upload Documents</button>
+            </div>
+          </div>
+
+          <!-- Summary Stats (Root View) -->
+          <div id="sdStatsRow" class="sd-stats-row">
+            <div class="sd-stat-card">
+              <div class="sd-stat-icon">🗂</div>
+              <div><span>Total Subjects</span><strong id="sdTotalSubjects">0</strong></div>
+            </div>
+            <div class="sd-stat-card">
+              <div class="sd-stat-icon">📄</div>
+              <div><span>Total Documents</span><strong id="sdTotalDocs">0</strong></div>
+            </div>
+            <div class="sd-stat-card">
+              <div class="sd-stat-icon">💾</div>
+              <div><span>Drive Storage</span><strong id="sdTotalSize">0 B</strong></div>
+            </div>
+          </div>
+
+          <!-- Folder Drag-and-Drop Upload Area (Folder View) -->
+          <div id="sdFolderUploadWrap" class="hidden">
+            <div id="sdFolderDropZone" class="sd-upload-zone">
+              <div class="sd-upload-icon">☁↑</div>
+              <strong>Drag &amp; drop documents here to upload</strong>
+              <small>Supports multiple PDF, DOCX, PPTX, and TXT files (up to 15 MB each)</small>
+              <button type="button" class="sd-btn-secondary" id="sdBrowseFilesBtn" style="margin-top:4px;">Browse Files</button>
+              <input id="sdFolderFileInput" type="file" accept=".pdf,.docx,.pptx,.txt" multiple>
+            </div>
+          </div>
+
+          <!-- Live Upload Progress Queue -->
+          <div id="sdUploadQueue" class="sd-upload-queue hidden"></div>
+
+          <!-- Search, Sort & Grid/List Toolbar -->
+          <div class="sd-toolbar">
+            <div class="sd-search-box">
+              <span>🔍</span>
+              <input id="sdSearchInput" type="text" placeholder="Search subjects by name or code...">
+            </div>
+            <div class="sd-toolbar-controls">
+              <div class="sd-sort-group">
+                <select id="sdSortSelect" class="sd-select" aria-label="Sort items"></select>
+                <button type="button" id="sdSortDirBtn" class="sd-sort-dir-btn" title="Toggle sort order">↑</button>
+              </div>
+              <div class="sd-view-toggle" role="group" aria-label="View layout">
+                <button type="button" id="sdGridViewBtn" class="sd-view-btn active">⊞ Grid</button>
+                <button type="button" id="sdListViewBtn" class="sd-view-btn">☰ List</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Folders or Documents Area -->
+          <div id="sdContentArea"></div>
+        </div>
+
+        <!-- Hidden input for Replace Document -->
+        <input id="sdReplaceFileInput" type="file" accept=".pdf,.docx,.pptx,.txt" class="hidden">
       </section>
 
       <!-- ── View: Settings (Admin) ── -->
@@ -621,6 +742,96 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- Subject-Wise Drive Modals -->
+<div id="sdSubjectModal" class="sd-modal-backdrop hidden">
+  <form id="sdSubjectForm" class="sd-modal">
+    <div class="sd-modal-head">
+      <h3 id="sdSubjectModalTitle">Create Subject</h3>
+      <button type="button" class="sd-modal-close" id="sdSubjectCloseBtn" aria-label="Close">✕</button>
+    </div>
+    <div class="sd-form-field">
+      <label for="sdSubjectNameInput">Subject Name *</label>
+      <input id="sdSubjectNameInput" type="text" placeholder="e.g., Machine Learning" maxlength="120" required>
+    </div>
+    <div class="sd-form-field">
+      <label for="sdSubjectCodeInput">Subject Code (Optional)</label>
+      <input id="sdSubjectCodeInput" type="text" placeholder="e.g., BCS602" maxlength="30">
+    </div>
+    <div class="sd-form-field">
+      <label for="sdSubjectDescInput">Description (Optional)</label>
+      <textarea id="sdSubjectDescInput" rows="2" placeholder="Brief description of course materials..." maxlength="500"></textarea>
+    </div>
+    <div id="sdSubjectModalError" class="error-text"></div>
+    <div class="sd-modal-actions">
+      <button type="button" class="sd-btn-secondary" id="sdSubjectCancelBtn">Cancel</button>
+      <button type="submit" class="sd-btn-primary" id="sdSubjectSubmitBtn">Create Subject</button>
+    </div>
+  </form>
+</div>
+
+<div id="sdDeleteSubjectModal" class="sd-modal-backdrop hidden">
+  <div class="sd-modal">
+    <div class="sd-modal-head">
+      <h3>Delete Subject Folder</h3>
+    </div>
+    <p id="sdDeleteSubjectMsg" style="font-size:13.5px; color:var(--navy); line-height:1.5;"></p>
+    <div id="sdDeleteSubjectWarn" class="sd-warn-box hidden"></div>
+    <div class="sd-modal-actions">
+      <button type="button" class="sd-btn-secondary" id="sdDeleteSubjectCancelBtn">Cancel</button>
+      <button type="button" class="sd-btn-danger" id="sdDeleteSubjectConfirmBtn">Delete Subject</button>
+    </div>
+  </div>
+</div>
+
+<div id="sdDeleteDocModal" class="sd-modal-backdrop hidden">
+  <div class="sd-modal">
+    <div class="sd-modal-head">
+      <h3>Delete Document</h3>
+    </div>
+    <p id="sdDeleteDocMsg" style="font-size:13.5px; color:var(--navy); line-height:1.5;"></p>
+    <div class="sd-modal-actions">
+      <button type="button" class="sd-btn-secondary" id="sdDeleteDocCancelBtn">Cancel</button>
+      <button type="button" class="sd-btn-danger" id="sdDeleteDocConfirmBtn">Delete Document</button>
+    </div>
+  </div>
+</div>
+
+<div id="sdMoveDocModal" class="sd-modal-backdrop hidden">
+  <form id="sdMoveDocForm" class="sd-modal">
+    <div class="sd-modal-head">
+      <h3>Move Document</h3>
+    </div>
+    <p style="font-size:13px; color:var(--ocean);">Move <strong id="sdMoveDocName"></strong> to another subject folder:</p>
+    <div class="sd-form-field">
+      <label for="sdMoveTargetSelect">Destination Subject</label>
+      <select id="sdMoveTargetSelect" required></select>
+    </div>
+    <div id="sdMoveDocError" class="error-text"></div>
+    <div class="sd-modal-actions">
+      <button type="button" class="sd-btn-secondary" id="sdMoveCancelBtn">Cancel</button>
+      <button type="submit" class="sd-btn-primary" id="sdMoveConfirmBtn">Move Document</button>
+    </div>
+  </form>
+</div>
+
+<div id="sdPreviewModal" class="sd-modal-backdrop hidden">
+  <div class="sd-modal sd-modal-wide">
+    <div class="sd-modal-head">
+      <div>
+        <h3 id="sdPreviewTitle">Document Preview</h3>
+        <small id="sdPreviewMeta" class="muted small"></small>
+      </div>
+      <button type="button" class="sd-modal-close" id="sdPreviewCloseBtn" aria-label="Close preview">✕</button>
+    </div>
+    <div id="sdPreviewBody" class="sd-preview-body"></div>
+    <div class="sd-modal-actions">
+      <button type="button" class="sd-btn-secondary" id="sdPreviewDownloadBtn">↓ Download</button>
+      <button type="button" class="sd-btn-primary" id="sdPreviewDoneBtn">Close</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="js/firebase-config.js"></script>
@@ -628,5 +839,6 @@
 <script src="js/chat.js"></script>
 <script src="js/orb.js"></script>
 <script src="js/app.js"></script>
+<script src="js/subject-drive.js"></script>
 </body>
 </html>

@@ -149,19 +149,19 @@
         <span class="brand-name">AIML Assistant</span>
       </div>
       <nav class="student-nav-pills">
-        <button class="s-pill active" data-sview="chat">Assistant</button>
-        <button class="s-pill" data-sview="materials">Study Materials</button>
-        <button class="s-pill" data-sview="notifications">Notifications</button>
+        <button type="button" class="s-pill active" data-sview="chat">Assistant</button>
+        <button type="button" class="s-pill" data-sview="materials">Study Materials</button>
+        <button type="button" class="s-pill" data-sview="notifications">Notifications</button>
       </nav>
     </div>
     <div class="header-right">
-      <button class="header-icon-btn" id="studentClearBtn" title="New Conversation">↻</button>
-      <button class="header-icon-btn" id="studentNotifBtn" title="Notifications">
+      <button type="button" class="header-icon-btn" id="studentClearBtn" title="New Conversation">↻</button>
+      <button type="button" class="header-icon-btn" id="studentNotifBtn" title="Notifications">
         🔔<span class="notif-dot" id="studentNotifDot"></span>
       </button>
-      <button class="header-icon-btn" id="studentSettingsBtn" title="Settings">⚙</button>
+      <button type="button" class="header-icon-btn" id="studentSettingsBtn" title="Settings">⚙</button>
       <div class="profile-menu-wrap">
-        <button class="profile-avatar-btn" id="studentProfileBtn" title="Student Profile">
+        <button type="button" class="profile-avatar-btn" id="studentProfileBtn" title="Student Profile">
           <span id="studentAvatarInitials">ST</span>
         </button>
         <div class="profile-dropdown hidden" id="studentProfileMenu">
@@ -417,33 +417,33 @@
     </div>
 
     <nav class="admin-nav">
-      <button class="admin-nav-item active" data-aview="dashboard"><span>⊞</span> Dashboard</button>
-      <button class="admin-nav-item" data-aview="upload-notes"><span>📤</span> Upload Notes</button>
-      <button class="admin-nav-item" data-aview="question-banks"><span>❓</span> Question Banks</button>
-      <button class="admin-nav-item" data-aview="assignments"><span>📋</span> Assignments</button>
-      <button class="admin-nav-item" data-aview="announcements"><span>📢</span> Announcements</button>
-      <button class="admin-nav-item" data-aview="knowledge-base"><span>🧠</span> Knowledge Base</button>
-      <button class="admin-nav-item" data-aview="subject-drive"><span>🗂</span> Subject-Wise Drive</button>
-      <button class="admin-nav-item" data-aview="uploaded-files"><span>📁</span> Uploaded Files</button>
-      <button class="admin-nav-item" data-aview="settings"><span>⚙</span> Settings</button>
-      <button class="admin-nav-item" data-aview="security"><span>🛡</span> Security</button>
+      <button type="button" class="admin-nav-item active" data-aview="dashboard"><span>⊞</span> Dashboard</button>
+      <button type="button" class="admin-nav-item" data-aview="upload-notes"><span>📤</span> Upload Notes</button>
+      <button type="button" class="admin-nav-item" data-aview="question-banks"><span>❓</span> Question Banks</button>
+      <button type="button" class="admin-nav-item" data-aview="assignments"><span>📋</span> Assignments</button>
+      <button type="button" class="admin-nav-item" data-aview="announcements"><span>📢</span> Announcements</button>
+      <button type="button" class="admin-nav-item" data-aview="knowledge-base"><span>🧠</span> Knowledge Base</button>
+      <button type="button" class="admin-nav-item" data-aview="subject-drive"><span>🗂</span> Subject-Wise Drive</button>
+      <button type="button" class="admin-nav-item" data-aview="uploaded-files"><span>📁</span> Uploaded Files</button>
+      <button type="button" class="admin-nav-item" data-aview="settings"><span>⚙</span> Settings</button>
+      <button type="button" class="admin-nav-item" data-aview="security"><span>🛡</span> Security</button>
     </nav>
 
-    <button class="admin-nav-item admin-logout-nav" id="adminLogout"><span>↪</span> Logout</button>
+    <button type="button" class="admin-nav-item admin-logout-nav" id="adminLogout"><span>↪</span> Logout</button>
   </aside>
 
   <!-- Admin Main Area -->
   <div class="admin-main">
     <header class="admin-header">
       <div class="admin-header-left">
-        <button class="mobile-menu" id="adminMobileMenu">☰</button>
+        <button type="button" class="mobile-menu" id="adminMobileMenu">☰</button>
         <div class="admin-search-box">
           <span>🔍</span>
           <input id="adminGlobalSearch" type="text" placeholder="Search files...">
         </div>
       </div>
       <div class="admin-header-right">
-        <button class="header-icon-btn" id="adminNotifBtn" title="Notifications">
+        <button type="button" class="header-icon-btn" id="adminNotifBtn" title="Notifications">
           🔔<span class="notif-dot" id="adminNotifDot"></span>
         </button>
         <div class="admin-avatar-pill">AD</div>
@@ -518,11 +518,11 @@
         </div>
 
         <div class="kb-tabs" id="kbTabs">
-          <button class="kb-tab active" data-cat="all">All Files (<span id="countAll">0</span>)</button>
-          <button class="kb-tab" data-cat="notes">Notes (<span id="countNotes">0</span>)</button>
-          <button class="kb-tab" data-cat="qb">Question Banks (<span id="countQb">0</span>)</button>
-          <button class="kb-tab" data-cat="assignments">Assignments (<span id="countAssign">0</span>)</button>
-          <button class="kb-tab" data-cat="others">Others (<span id="countOthers">0</span>)</button>
+          <button type="button" class="kb-tab active" data-cat="all">All Files (<span id="countAll">0</span>)</button>
+          <button type="button" class="kb-tab" data-cat="notes">Notes (<span id="countNotes">0</span>)</button>
+          <button type="button" class="kb-tab" data-cat="qb">Question Banks (<span id="countQb">0</span>)</button>
+          <button type="button" class="kb-tab" data-cat="assignments">Assignments (<span id="countAssign">0</span>)</button>
+          <button type="button" class="kb-tab" data-cat="others">Others (<span id="countOthers">0</span>)</button>
         </div>
 
         <div class="panel-card kb-upload-compact">

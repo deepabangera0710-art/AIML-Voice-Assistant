@@ -23,7 +23,8 @@ window.VoiceAssistant = {
   conversationMode: false,
 
   // Endpointing & utterance accumulation
-  silenceThresholdMs: 2400, // 2.4s silence after speech = utterance complete
+  silenceThresholdMs: 1100, // 1.1s silence after interim speech = utterance complete
+  finalSilenceMs: 650,      // 0.65s after a finalized phrase with no interim
   maxRecordingMs: 90000,    // 90s safety ceiling for long academic questions
   _silenceTimer: null,
   _maxTimer: null,
@@ -32,6 +33,8 @@ window.VoiceAssistant = {
   _lastResultSignature: "",
   _isFinalizing: false,
   _manualStop: false,
+  _restartCount: 0,
+  _maxRestarts: 4,
   _requestCounter: 0,
   _activeUtteranceId: null,
   _submittedUtteranceIds: new Set(),
@@ -40,6 +43,8 @@ window.VoiceAssistant = {
   _ttsSessionId: 0,
   _ttsQueue: [],
   _isSpeaking: false,
+  _ttsWatchdog: null,
+  _ttsStartTimer: null,
 
   // Callbacks
   conversationCallback: null,
@@ -175,25 +180,34 @@ window.VoiceAssistant = {
     this.conversationMode = true;
     this._manualStop = false;
     this._isFinalizing = false;
+    this._restartCount = 0;
     this._finalTranscript = "";
     this._interimTranscript = "";
     this._lastResultSignature = "";
     this._activeUtteranceId = `utt-${Date.now()}-${++this._requestCounter}`;
 
-    // Request mic stream for real-time audio-reactive orb (non-fatal if denied/unavailable)
-    try {
-      if (navigator.mediaDevices?.getUserMedia) {
-        this.mediaStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-        });
-        window.OrbController?.attachAudioStream?.(this.mediaStream);
-      }
-    } catch (_) {
-      this.mediaStream = null;
-    }
-
+    // Start SpeechRecognition synchronously in user gesture for instant mic activation
     this.setState(this.STATES.LISTENING);
     this._startRecognitionInstance(SpeechRecognition);
+
+    // Optional non-blocking mic stream for audio-reactive orb visualization (delayed slightly to avoid mic contention)
+    if (navigator.mediaDevices?.getUserMedia) {
+      setTimeout(() => {
+        if (!this.conversationMode || this._isFinalizing || this._manualStop) return;
+        navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        }).then(stream => {
+          if (!this.conversationMode || this._isFinalizing || this._manualStop) {
+            stream.getTracks().forEach(t => t.stop());
+            return;
+          }
+          this.mediaStream = stream;
+          window.OrbController?.attachAudioStream?.(stream);
+        }).catch(() => {
+          this.mediaStream = null;
+        });
+      }, 250);
+    }
 
     // Safety ceiling for very long sessions
     clearTimeout(this._maxTimer);
@@ -253,6 +267,7 @@ window.VoiceAssistant = {
       );
 
       if (combinedPreview) {
+        this._restartCount = 0;
         this.setState(this.STATES.SPEECH_DETECTED);
         const input = document.getElementById("questionInput");
         if (input) {
@@ -260,30 +275,33 @@ window.VoiceAssistant = {
           input.style.height = "auto";
           input.style.height = Math.min(input.scrollHeight, 130) + "px";
         }
-        // Reset silence endpointing timer on every detected speech update
-        this._resetSilenceTimer();
+        // Finalize faster when a complete final segment is received with no pending interim speech
+        const waitMs = (sessionFinal && !sessionInterim) ? this.finalSilenceMs : this.silenceThresholdMs;
+        this._resetSilenceTimer(waitMs);
       }
     };
 
     recognition.onerror = event => {
       const err = event?.error || "error";
-      // "no-speech" and "aborted" during continuous pauses are non-fatal; let onend handle restart
-      if (err === "no-speech" || (err === "aborted" && !this._manualStop)) {
+      if (err === "no-speech") {
+        const captured = this._combineTranscript(this._finalTranscript, this._segmentFinal || "", this._interimTranscript);
+        if (captured) {
+          this._finalizeUtterance();
+        }
         return;
       }
-      if (err === "not-allowed" || err === "service-not-allowed" || err === "audio-capture") {
-        this._manualStop = true;
-        this.conversationMode = false;
-        this._cleanupAll();
-        this.setState(this.STATES.ERROR, err);
+      if (err === "aborted" && !this._manualStop) {
         return;
       }
-      if (err === "network") {
-        this._manualStop = true;
-        this.conversationMode = false;
-        this._cleanupAll();
-        this.setState(this.STATES.ERROR, "network");
-      }
+      this._manualStop = true;
+      this.conversationMode = false;
+      this._cleanupAll();
+      this.setState(this.STATES.ERROR, err);
+      setTimeout(() => {
+        if (this.state === this.STATES.ERROR) {
+          this.setState(this.STATES.IDLE);
+        }
+      }, 2500);
     };
 
     recognition.onend = () => {
@@ -297,14 +315,21 @@ window.VoiceAssistant = {
         return;
       }
 
-      // Browser ended recognition early (e.g., short pause or 15s limit) -> seamlessly restart
-      try {
+      // If we already captured speech and no interim is pending, finalize promptly
+      if (this._finalTranscript && !this._interimTranscript) {
+        this._finalizeUtterance();
+        return;
+      }
+
+      // Browser ended recognition early -> seamlessly restart up to _maxRestarts
+      if (this._restartCount < this._maxRestarts) {
+        this._restartCount += 1;
         setTimeout(() => {
           if (this.conversationMode && !this._isFinalizing && !this._manualStop) {
             this._startRecognitionInstance(SpeechRecognition);
           }
-        }, 120);
-      } catch (_) {
+        }, 100);
+      } else {
         this._finalizeUtterance();
       }
     };
@@ -314,7 +339,10 @@ window.VoiceAssistant = {
     try {
       recognition.start();
     } catch (_) {
-      // Ignore InvalidStateError if already started
+      this._manualStop = true;
+      this.conversationMode = false;
+      this._cleanupAll();
+      this.setState(this.STATES.ERROR, "start-failed");
     }
   },
 
@@ -327,13 +355,13 @@ window.VoiceAssistant = {
       .trim();
   },
 
-  _resetSilenceTimer() {
+  _resetSilenceTimer(delayMs = this.silenceThresholdMs) {
     clearTimeout(this._silenceTimer);
     this._silenceTimer = setTimeout(() => {
       if (this.conversationMode && !this._isFinalizing) {
         this._finalizeUtterance();
       }
-    }, this.silenceThresholdMs);
+    }, delayMs);
   },
 
   _finalizeUtterance() {
@@ -475,6 +503,7 @@ window.VoiceAssistant = {
     this.updateSelectedVoice();
 
     const speakNext = index => {
+      clearTimeout(this._ttsWatchdog);
       if (sessionId !== this._ttsSessionId || !this._isSpeaking) return;
       if (index >= this._ttsQueue.length) {
         this._isSpeaking = false;
@@ -487,31 +516,55 @@ window.VoiceAssistant = {
         return;
       }
 
-      const utterance = new SpeechSynthesisUtterance(this._ttsQueue[index]);
+      const chunkText = this._ttsQueue[index];
+      const utterance = new SpeechSynthesisUtterance(chunkText);
       utterance.lang = lang;
       utterance.rate = rate;
       utterance.pitch = 1.0;
       if (this.selectedVoice) utterance.voice = this.selectedVoice;
 
-      utterance.onend = () => {
-        if (sessionId === this._ttsSessionId) speakNext(index + 1);
+      let advanced = false;
+      const advance = () => {
+        if (advanced || sessionId !== this._ttsSessionId) return;
+        advanced = true;
+        clearTimeout(this._ttsWatchdog);
+        speakNext(index + 1);
       };
+
+      utterance.onend = advance;
       utterance.onerror = () => {
         if (sessionId === this._ttsSessionId) {
+          clearTimeout(this._ttsWatchdog);
           this._isSpeaking = false;
           this.setState(this.STATES.IDLE);
         }
       };
 
+      // Watchdog in case Chrome drops speechSynthesis.onend
+      const maxChunkMs = Math.max(8000, Math.round((chunkText.length * 140) / Math.max(0.5, rate)));
+      this._ttsWatchdog = setTimeout(advance, maxChunkMs);
+
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       window.speechSynthesis.speak(utterance);
     };
 
-    speakNext(0);
+    // Brief yield after speechSynthesis.cancel() so Chrome never swallows the first utterance
+    this._ttsStartTimer = setTimeout(() => {
+      if (sessionId === this._ttsSessionId && this._isSpeaking) {
+        speakNext(0);
+      }
+    }, 60);
     return true;
   },
 
   stopSpeaking() {
     this._ttsSessionId++;
+    clearTimeout(this._ttsWatchdog);
+    clearTimeout(this._ttsStartTimer);
+    this._ttsWatchdog = null;
+    this._ttsStartTimer = null;
     this._ttsQueue = [];
     this._isSpeaking = false;
     if ("speechSynthesis" in window) {

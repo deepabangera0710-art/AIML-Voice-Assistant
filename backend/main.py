@@ -18,9 +18,12 @@ app = FastAPI(
     version="1.0.0"
 )
 origins = [x.strip() for x in settings.cors_origins.split(",") if x.strip()]
+if "null" not in origins:
+    origins.append("null")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],

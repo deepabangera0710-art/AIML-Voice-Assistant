@@ -510,6 +510,9 @@
     },
     resetToRoot() {
       backToSubjects();
+    },
+    hasLoaded() {
+      return state.hasLoadedSubjects;
     }
   };
 })();

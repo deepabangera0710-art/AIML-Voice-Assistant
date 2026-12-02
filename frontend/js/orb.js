@@ -25,6 +25,8 @@
   let currentAmp = 0;
   let targetAmp = 0;
 
+  let audioCtx = null;
+  let audioSource = null;
   let audioAnalyser = null;
   let audioData = null;
 
@@ -49,11 +51,19 @@
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ac = new AudioCtx();
-        const src = ac.createMediaStreamSource(stream);
-        audioAnalyser = ac.createAnalyser();
+        if (audioSource) {
+          try { audioSource.disconnect(); } catch (_) {}
+          audioSource = null;
+        }
+        if (!audioCtx || audioCtx.state === "closed") {
+          audioCtx = new AudioCtx();
+        } else if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        audioSource = audioCtx.createMediaStreamSource(stream);
+        audioAnalyser = audioCtx.createAnalyser();
         audioAnalyser.fftSize = 64;
-        src.connect(audioAnalyser);
+        audioSource.connect(audioAnalyser);
         audioData = new Uint8Array(audioAnalyser.frequencyBinCount);
       } catch (_) {
         audioAnalyser = null;

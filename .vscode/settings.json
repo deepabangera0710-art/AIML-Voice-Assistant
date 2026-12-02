@@ -1,0 +1,13 @@
+{
+  "liveServer.settings.ignoreFiles": [
+    ".vscode/**",
+    "backend/**",
+    "data/**",
+    "tests/**",
+    ".venv/**",
+    "**/*.db*",
+    "**/*.sqlite*",
+    "**/*.py",
+    "**/*.pyc"
+  ]
+}

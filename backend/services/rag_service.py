@@ -198,19 +198,24 @@ def _handle_rag_question(question: str, history: list[dict] | None) -> dict:
                 "sources": [],
                 "found": False,
             }
-        subj_chunks = collection.get(where={"subject_id": subj_id}, include=[])
-        subj_count = len(subj_chunks.get("ids") or [])
-        if subj_count == 0:
+        k = min(max(settings.retrieval_k, 6), total_count)
+        result = collection.query(
+            query_embeddings=[query_vector],
+            n_results=k,
+            where={"subject_id": subj_id},
+            include=["documents", "metadatas", "distances"],
+        )
+        if not (result.get("documents") or [[]])[0]:
             ensure_drive_documents_indexed()
-            subj_chunks = collection.get(where={"subject_id": subj_id}, include=[])
-            subj_count = len(subj_chunks.get("ids") or [])
-        if subj_count > 0:
+            total_count = collection.count()
             result = collection.query(
                 query_embeddings=[query_vector],
-                n_results=min(max(settings.retrieval_k, 6), subj_count),
+                n_results=min(max(settings.retrieval_k, 6), max(1, total_count)),
                 where={"subject_id": subj_id},
                 include=["documents", "metadatas", "distances"],
             )
+            if not (result.get("documents") or [[]])[0]:
+                result = None
 
     if result is None:
         result = collection.query(
@@ -411,7 +416,16 @@ def generate_quiz_from_notes(subject_id: str | None = None, num_questions: int =
         if not q_text or len(opts) < 2 or q_text.lower() in seen_q:
             continue
         seen_q.add(q_text.lower())
-        idx = int(item.get("correct_index", 0))
+        raw_idx = item.get("correct_index", 0)
+        idx = 0
+        if isinstance(raw_idx, int):
+            idx = raw_idx
+        elif isinstance(raw_idx, str):
+            s_idx = raw_idx.strip().upper()
+            if s_idx in {"A", "B", "C", "D"}:
+                idx = ord(s_idx) - ord("A")
+            elif s_idx.isdigit():
+                idx = int(s_idx)
         if idx < 0 or idx >= len(opts):
             idx = 0
         questions.append({

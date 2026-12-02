@@ -37,6 +37,7 @@ function updatePageRoute() {
     $("studentProfileEmail").textContent = email;
     const initials = display.split(/\s+/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
     $("studentAvatarInitials").textContent = initials || "ST";
+    restoreStudentViewFromHash();
   } else {
     $("loginPage").classList.remove("hidden");
     $("studentApp").classList.add("hidden");
@@ -155,7 +156,9 @@ if (window.FirebaseAuthService?.init()) {
 
   FirebaseAuthService.onAuthStateChanged(user => {
     if (user && !adminToken) {
-      setStudentAuthUser(user);
+      if (studentSession?.uid !== user.uid) {
+        setStudentAuthUser(user);
+      }
     } else if (!user && studentSession) {
       studentSession = null;
       sessionStorage.removeItem("aimlStudentSession");
@@ -202,11 +205,26 @@ $("forgotAdminBtn").onclick = () => {
 // STUDENT NAVIGATION & SUBVIEWS
 // ══════════════════════════════════════════════════════════════
 let currentStudentView = "chat";
+const VALID_STUDENT_VIEWS = new Set(["chat", "materials", "settings", "notifications"]);
 
-function showStudentView(view) {
-  if (!view) return;
+function restoreStudentViewFromHash() {
+  const hashView = (window.location.hash || "").replace("#", "").trim();
+  const target = VALID_STUDENT_VIEWS.has(hashView) ? hashView : currentStudentView;
+  showStudentView(target, false);
+}
+
+function showStudentView(view, updateHistory = true) {
+  if (!view || !VALID_STUDENT_VIEWS.has(view)) return;
   const isSameView = currentStudentView === view;
   currentStudentView = view;
+
+  if (updateHistory && window.location.hash !== `#${view}`) {
+    try {
+      history.pushState({ studentView: view }, "", `#${view}`);
+    } catch (_) {
+      window.location.hash = view;
+    }
+  }
 
   $("studentChatSection").classList.toggle("hidden", view !== "chat");
   $("studentMaterialsSection").classList.toggle("hidden", view !== "materials");
@@ -214,12 +232,20 @@ function showStudentView(view) {
   $("studentNotificationsSection").classList.toggle("hidden", view !== "notifications");
   document.querySelectorAll(".s-pill").forEach(b => b.classList.toggle("active", b.dataset.sview === view));
 
-  if (isSameView && view === "materials") return;
-
-  if (view === "materials") window.StudentDrive?.onOpen();
+  if (view === "materials" && (!isSameView || !window.StudentDrive?.hasLoaded?.())) {
+    window.StudentDrive?.onOpen();
+  }
   if (view === "settings") syncSettingsUI();
   if (view === "notifications") renderNotifications("studentNotificationsList");
 }
+
+window.addEventListener("popstate", () => {
+  if (!studentSession || adminToken) return;
+  const hashView = (window.location.hash || "").replace("#", "").trim();
+  if (VALID_STUDENT_VIEWS.has(hashView)) {
+    showStudentView(hashView, false);
+  }
+});
 
 document.querySelectorAll(".s-pill").forEach(b => {
   b.addEventListener("click", () => showStudentView(b.dataset.sview));
@@ -341,8 +367,6 @@ $("micButton").onclick = () => {
 
   VoiceAssistant.start(
     (fullTranscript, utteranceId) => {
-      $("questionInput").value = "";
-      $("questionInput").style.height = "auto";
       ChatAssistant.send(fullTranscript, utteranceId);
     },
     (state, detail) => {

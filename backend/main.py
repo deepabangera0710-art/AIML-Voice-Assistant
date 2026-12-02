@@ -8,6 +8,7 @@ from backend.routes.chat import router as chat_router
 from backend.routes.auth import router as auth_router
 from backend.routes.documents import router as documents_router
 from backend.routes.drive import router as drive_router
+from backend.routes.sgpa import router as sgpa_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("aiml-assistant")
@@ -32,6 +33,7 @@ app.include_router(chat_router)
 app.include_router(auth_router)
 app.include_router(documents_router)
 app.include_router(drive_router)
+app.include_router(sgpa_router)
 
 @app.on_event("startup")
 def prepare_directories():

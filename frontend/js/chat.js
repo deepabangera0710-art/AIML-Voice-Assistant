@@ -55,6 +55,11 @@ window.ChatAssistant = {
       inputEl.style.height = "auto";
     }
 
+    // Route SGPA calculation / follow-up turns to the modular VTU 2022 SGPA module
+    if (window.SGPACalculator && await window.SGPACalculator.tryHandle(clean)) {
+      return;
+    }
+
     // Clear _pendingMode if the user asked a normal question instead of naming a subject
     if (this._pendingMode) {
       const mode = this._pendingMode;
@@ -691,6 +696,7 @@ window.ChatAssistant = {
   reset() {
     this.history = [];
     this._pendingMode = null;
+    window.SGPACalculator?.reset?.();
     document.getElementById("chatMessages").innerHTML = "";
     document.getElementById("welcome").classList.remove("hidden");
   }

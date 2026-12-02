@@ -2438,3 +2438,67 @@ body {
 .quiz-btn-secondary:hover {
   background: var(--glass-ice);
 }
+
+/* ── VTU 2022 SGPA Result Card ────────────────────────────── */
+.sgpa-result-card {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(246, 250, 253, 0.78);
+  border: 1px solid rgba(179, 207, 229, 0.7);
+  backdrop-filter: blur(12px);
+  color: #0A1931;
+}
+.sgpa-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.sgpa-result-header h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #0A1931;
+}
+.sgpa-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #0A1931;
+  color: #F6FAFD;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.sgpa-opt-line {
+  font-size: 0.82rem;
+  color: #1A3D63;
+  margin-bottom: 10px;
+}
+.sgpa-table-wrap {
+  overflow-x: auto;
+}
+.sgpa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.sgpa-table th,
+.sgpa-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(179, 207, 229, 0.55);
+  text-align: left;
+}
+.sgpa-table th {
+  color: #1A3D63;
+  font-weight: 700;
+  background: rgba(179, 207, 229, 0.25);
+}
+.sgpa-result-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: #1A3D63;
+}

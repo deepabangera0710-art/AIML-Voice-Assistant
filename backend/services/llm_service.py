@@ -119,3 +119,48 @@ def generate_quiz_json(subject_name: str, context: str, num_questions: int = 5) 
             max_tokens=1500,
         )
     return response.choices[0].message.content.strip()
+
+
+def generate_flashcards_json(
+    subject_name: str,
+    context: str,
+    num_cards: int = 8,
+    difficulty: str = "Medium",
+) -> str:
+    """Generate concise Q&A flashcards grounded strictly in the provided notes as JSON."""
+    client = _get_groq_client()
+    system = (
+        "You are an academic flashcard generator. Create concise study flashcards strictly from the provided study notes.\n"
+        "Return ONLY valid JSON with no markdown fences and no extra text, using this exact schema:\n"
+        "{\n"
+        '  "title": "Short deck title",\n'
+        '  "cards": [\n'
+        "    {\n"
+        '      "question": "Focused academic question",\n'
+        '      "answer": "Concise, accurate answer grounded in the notes"\n'
+        "    }\n"
+        "  ]\n"
+        "}\n"
+        f"Rules: Generate exactly {num_cards} unique flashcards at {difficulty} difficulty. "
+        "Avoid duplicate questions and never invent citations or facts outside the notes."
+    )
+    messages = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": f"Subject: {subject_name}\nDifficulty: {difficulty}\n\nStudy Notes:\n{context[:9500]}"},
+    ]
+    try:
+        response = client.chat.completions.create(
+            model=settings.groq_model,
+            messages=messages,
+            response_format={"type": "json_object"},
+            temperature=0.4,
+            max_tokens=1500,
+        )
+    except Exception:
+        response = client.chat.completions.create(
+            model=settings.groq_model,
+            messages=messages,
+            temperature=0.4,
+            max_tokens=1500,
+        )
+    return response.choices[0].message.content.strip()

@@ -1,0 +1,463 @@
+/* ══════════════════════════════════════════════════════════════
+   AIML Assistant — Dark Mode Theme Variables & 6 Productivity Tools
+   ══════════════════════════════════════════════════════════════ */
+html, body, .student-header, .composer, .student-subview, .sd-header-card,
+.sd-folder-card, .sd-doc-card, .sd-modal, .notif-card, .settings-card,
+.message.assistant .message-body, .quiz-card, .prod-card {
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+
+/* ── Dark Mode Overrides (Light Mode remains default) ───────── */
+[data-theme="dark"] body {
+  background: #081222;
+  color: #E6EFF8;
+}
+[data-theme="dark"] .ambient-bg {
+  background: radial-gradient(circle at 20% 20%, rgba(26, 61, 99, 0.55), transparent 55%),
+              radial-gradient(circle at 80% 80%, rgba(74, 127, 167, 0.25), transparent 50%),
+              linear-gradient(160deg, #071120 0%, #0D1E36 100%) !important;
+}
+[data-theme="dark"] .student-header {
+  background: rgba(10, 25, 49, 0.88) !important;
+  border-bottom-color: rgba(74, 127, 167, 0.32) !important;
+  color: #E6EFF8;
+}
+[data-theme="dark"] .brand-name,
+[data-theme="dark"] .welcome-greeting,
+[data-theme="dark"] .subview-header h2,
+[data-theme="dark"] .sd-header-top h2,
+[data-theme="dark"] .settings-card h3 {
+  color: #F6FAFD !important;
+}
+[data-theme="dark"] .s-pill {
+  color: #B3CFE5 !important;
+}
+[data-theme="dark"] .s-pill.active {
+  background: #4A7FA7 !important;
+  color: #F6FAFD !important;
+}
+[data-theme="dark"] .header-icon-btn,
+[data-theme="dark"] .btn-outline,
+[data-theme="dark"] .quick-pill,
+[data-theme="dark"] .composer-icon-btn {
+  background: rgba(26, 61, 99, 0.55) !important;
+  color: #E6EFF8 !important;
+  border-color: rgba(179, 207, 229, 0.25) !important;
+}
+[data-theme="dark"] .profile-dropdown {
+  background: #0F2342 !important;
+  border-color: rgba(179, 207, 229, 0.25) !important;
+  color: #E6EFF8 !important;
+}
+[data-theme="dark"] .profile-dropdown button {
+  color: #E6EFF8 !important;
+}
+[data-theme="dark"] .composer {
+  background: rgba(15, 35, 66, 0.88) !important;
+  border-color: rgba(74, 127, 167, 0.4) !important;
+}
+[data-theme="dark"] #questionInput,
+[data-theme="dark"] .composer-controls select {
+  color: #F6FAFD !important;
+  background-color: rgba(10, 25, 49, 0.7) !important;
+  border-color: rgba(179, 207, 229, 0.22) !important;
+}
+[data-theme="dark"] #questionInput::placeholder {
+  color: #8BA8C7;
+}
+[data-theme="dark"] .orb-status-pill,
+[data-theme="dark"] .grounding-badge,
+[data-theme="dark"] .disclaimer {
+  color: #B3CFE5 !important;
+}
+[data-theme="dark"] .message.assistant .message-body,
+[data-theme="dark"] .quiz-card,
+[data-theme="dark"] .sd-header-card,
+[data-theme="dark"] .sd-folder-card,
+[data-theme="dark"] .sd-doc-card,
+[data-theme="dark"] .sd-table-wrap,
+[data-theme="dark"] .sd-modal,
+[data-theme="dark"] .notif-card,
+[data-theme="dark"] .settings-card,
+[data-theme="dark"] .sgpa-result-card,
+[data-theme="dark"] .prod-card {
+  background: rgba(15, 35, 66, 0.86) !important;
+  border-color: rgba(74, 127, 167, 0.35) !important;
+  color: #E6EFF8 !important;
+}
+[data-theme="dark"] .message.user .message-body {
+  background: #1A3D63 !important;
+  color: #F6FAFD !important;
+}
+[data-theme="dark"] .message-actions button,
+[data-theme="dark"] .subject-choice-pill,
+[data-theme="dark"] .sd-btn-secondary,
+[data-theme="dark"] .sd-act-btn,
+[data-theme="dark"] .sd-view-btn:not(.active) {
+  background: rgba(26, 61, 99, 0.6) !important;
+  color: #E6EFF8 !important;
+  border-color: rgba(179, 207, 229, 0.25) !important;
+}
+[data-theme="dark"] .sd-folder-name,
+[data-theme="dark"] .sd-doc-name,
+[data-theme="dark"] .sd-crumb-current,
+[data-theme="dark"] .quiz-header h3,
+[data-theme="dark"] .quiz-q-title,
+[data-theme="dark"] .sgpa-result-header h4 {
+  color: #F6FAFD !important;
+}
+[data-theme="dark"] .sd-search-box,
+[data-theme="dark"] .sd-search-box input,
+[data-theme="dark"] .prod-input,
+[data-theme="dark"] .prod-select,
+[data-theme="dark"] .prod-textarea {
+  background: rgba(10, 25, 49, 0.78) !important;
+  color: #F6FAFD !important;
+  border-color: rgba(179, 207, 229, 0.25) !important;
+}
+[data-theme="dark"] .quiz-option {
+  background: rgba(10, 25, 49, 0.55) !important;
+  border-color: rgba(74, 127, 167, 0.35) !important;
+  color: #E6EFF8 !important;
+}
+[data-theme="dark"] .sd-preview-text,
+[data-theme="dark"] .sd-empty-state {
+  color: #B3CFE5 !important;
+}
+[data-theme="dark"] .sgpa-table th,
+[data-theme="dark"] .sgpa-table td {
+  color: #E6EFF8;
+  border-bottom-color: rgba(74, 127, 167, 0.3);
+}
+
+/* ── Header Nav & Theme Toggle ──────────────────────────────── */
+.student-nav-pills {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.theme-toggle-btn {
+  font-size: 1rem;
+}
+
+/* ── Shared Productivity Layout ─────────────────────────────── */
+.prod-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.prod-subtab {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 127, 167, 0.35);
+  background: rgba(246, 250, 253, 0.8);
+  color: #1A3D63;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.prod-subtab.active {
+  background: #0A1931;
+  color: #F6FAFD;
+  border-color: #0A1931;
+}
+[data-theme="dark"] .prod-subtab {
+  background: rgba(26, 61, 99, 0.55);
+  color: #E6EFF8;
+}
+[data-theme="dark"] .prod-subtab.active {
+  background: #4A7FA7;
+  border-color: #4A7FA7;
+  color: #F6FAFD;
+}
+.prod-card {
+  background: rgba(246, 250, 253, 0.85);
+  border: 1px solid rgba(179, 207, 229, 0.7);
+  backdrop-filter: blur(14px);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(10, 25, 49, 0.06);
+}
+.prod-btn-primary {
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: none;
+  background: #0A1931;
+  color: #F6FAFD;
+  font-weight: 600;
+  cursor: pointer;
+}
+.prod-btn-primary:hover { background: #1A3D63; }
+.prod-btn-secondary {
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(74, 127, 167, 0.4);
+  background: rgba(255, 255, 255, 0.75);
+  color: #0A1931;
+  font-weight: 600;
+  cursor: pointer;
+}
+.prod-btn-danger {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-theme="dark"] .prod-btn-danger { color: #fca5a5; }
+.prod-input, .prod-select, .prod-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(74, 127, 167, 0.35);
+  background: rgba(255, 255, 255, 0.9);
+  color: #0A1931;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+/* ── Pomodoro Timer ─────────────────────────────────────────── */
+.pomo-layout {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 18px;
+}
+.pomo-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.pomo-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.pomo-mode-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 127, 167, 0.35);
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pomo-mode-btn.active {
+  background: #1A3D63;
+  color: #F6FAFD;
+  border-color: #1A3D63;
+}
+.pomo-ring-wrap {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pomo-ring-svg {
+  transform: rotate(-90deg);
+  width: 220px;
+  height: 220px;
+}
+.pomo-ring-bg {
+  fill: none;
+  stroke: rgba(179, 207, 229, 0.4);
+  stroke-width: 10;
+}
+.pomo-ring-fg {
+  fill: none;
+  stroke: #4A7FA7;
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.3s linear;
+}
+.pomo-time-display {
+  position: absolute;
+  text-align: center;
+}
+.pomo-time-display strong {
+  display: block;
+  font-size: 2.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.pomo-time-display span {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.pomo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.pomo-stats {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.88rem;
+}
+.pomo-settings-grid {
+  display: grid;
+  gap: 12px;
+}
+
+/* ── Student To-Do List ─────────────────────────────────────── */
+.todo-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.todo-form {
+  display: grid;
+  gap: 10px;
+}
+.todo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.todo-progress-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(179, 207, 229, 0.45);
+  overflow: hidden;
+  margin: 8px 0 14px;
+}
+.todo-progress-fill {
+  height: 100%;
+  background: #4A7FA7;
+  transition: width 0.25s ease;
+}
+.todo-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(179, 207, 229, 0.55);
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.65);
+}
+[data-theme="dark"] .todo-item {
+  background: rgba(10, 25, 49, 0.55);
+  border-color: rgba(74, 127, 167, 0.32);
+}
+.todo-item.is-done .todo-title {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.todo-item.is-overdue {
+  border-color: rgba(220, 38, 38, 0.6);
+}
+.todo-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.76rem;
+}
+.todo-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(179, 207, 229, 0.4);
+  font-weight: 600;
+}
+.todo-badge.prio-High { background: rgba(220, 38, 38, 0.16); color: #b91c1c; }
+.todo-badge.prio-Medium { background: rgba(217, 119, 6, 0.16); color: #b45309; }
+.todo-badge.prio-Low { background: rgba(22, 163, 74, 0.16); color: #15803d; }
+.todo-badge.overdue { background: #dc2626; color: #fff; }
+[data-theme="dark"] .todo-badge.prio-High { color: #fca5a5; }
+[data-theme="dark"] .todo-badge.prio-Medium { color: #fcd34d; }
+[data-theme="dark"] .todo-badge.prio-Low { color: #86efac; }
+
+/* ── Bookmark Button & Saved/History Lists ──────────────────── */
+.bookmark-btn.is-saved {
+  background: #1A3D63 !important;
+  color: #F6FAFD !important;
+  border-color: #1A3D63 !important;
+}
+.saved-item-card, .history-item-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(179, 207, 229, 0.55);
+  background: rgba(255, 255, 255, 0.65);
+  margin-bottom: 12px;
+}
+[data-theme="dark"] .saved-item-card,
+[data-theme="dark"] .history-item-card {
+  background: rgba(10, 25, 49, 0.55);
+  border-color: rgba(74, 127, 167, 0.32);
+}
+
+/* ── AI Flashcards ──────────────────────────────────────────── */
+.fc-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.fc-stage {
+  perspective: 1100px;
+  max-width: 640px;
+  margin: 14px auto;
+}
+.fc-card {
+  position: relative;
+  width: 100%;
+  min-height: 230px;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+.fc-card.is-flipped {
+  transform: rotateY(180deg);
+}
+.fc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 18px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  border: 1px solid rgba(74, 127, 167, 0.4);
+  background: rgba(246, 250, 253, 0.92);
+  box-shadow: 0 12px 28px rgba(10, 25, 49, 0.08);
+}
+.fc-face.fc-back {
+  transform: rotateY(180deg);
+  background: rgba(179, 207, 229, 0.32);
+}
+[data-theme="dark"] .fc-face {
+  background: rgba(15, 35, 66, 0.94);
+  color: #F6FAFD;
+}
+[data-theme="dark"] .fc-face.fc-back {
+  background: rgba(26, 61, 99, 0.92);
+}
+.fc-nav-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 12px;
+}
+
+@media (max-width: 860px) {
+  .pomo-layout, .todo-grid {
+    grid-template-columns: 1fr;
+  }
+}

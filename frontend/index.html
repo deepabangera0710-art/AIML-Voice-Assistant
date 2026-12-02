@@ -9,6 +9,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/subject-drive.css">
+  <link rel="stylesheet" href="css/productivity.css">
+  <script>
+    if (localStorage.getItem("aimlTheme") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
 </head>
 <body>
 
@@ -151,10 +157,14 @@
       <nav class="student-nav-pills">
         <button type="button" class="s-pill active" data-sview="chat">Assistant</button>
         <button type="button" class="s-pill" data-sview="materials">Study Materials</button>
+        <button type="button" class="s-pill" data-sview="tools">Study Tools</button>
+        <button type="button" class="s-pill" data-sview="bookmarks">Saved Answers</button>
+        <button type="button" class="s-pill" data-sview="history">Chat History</button>
         <button type="button" class="s-pill" data-sview="notifications">Notifications</button>
       </nav>
     </div>
     <div class="header-right">
+      <button type="button" class="header-icon-btn theme-toggle-btn" id="themeToggleBtn" title="Switch to Dark Mode" aria-label="Toggle theme">🌙</button>
       <button type="button" class="header-icon-btn" id="studentClearBtn" title="New Conversation">↻</button>
       <button type="button" class="header-icon-btn" id="studentNotifBtn" title="Notifications">
         🔔<span class="notif-dot" id="studentNotifDot"></span>
@@ -369,8 +379,243 @@
               <span class="toggle-slider"></span>
             </label>
           </div>
+          <div class="setting-row" style="margin-top: 12px;">
+            <label for="sSettingsTheme">Appearance Theme</label>
+            <select id="sSettingsTheme">
+              <option value="light">Light Mode</option>
+              <option value="dark">Dark Mode</option>
+            </select>
+          </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Student Study Tools Sub-view (Pomodoro Timer, To-Do List, AI Flashcards) -->
+  <section id="studentToolsSection" class="student-subview hidden">
+    <div class="subview-header">
+      <div>
+        <h2>Study Tools</h2>
+        <p>Stay focused with Pomodoro sessions, academic tasks, and AI flashcards</p>
+      </div>
+    </div>
+    <div class="prod-subtabs" role="tablist" aria-label="Study tools">
+      <button type="button" class="prod-subtab active" data-tool-tab="pomodoro">⏱ Pomodoro Timer</button>
+      <button type="button" class="prod-subtab" data-tool-tab="todo">✅ To-Do List</button>
+      <button type="button" class="prod-subtab" data-tool-tab="flashcards">🃏 AI Flashcards</button>
+    </div>
+
+    <!-- Tool 1: Pomodoro Timer -->
+    <div id="toolTabPomodoro" class="prod-tool-panel">
+      <div class="pomo-layout">
+        <div class="prod-card pomo-center">
+          <div class="pomo-modes">
+            <button type="button" class="pomo-mode-btn active" data-pomo-mode="study">Study (25m)</button>
+            <button type="button" class="pomo-mode-btn" data-pomo-mode="short_break">Short Break (5m)</button>
+            <button type="button" class="pomo-mode-btn" data-pomo-mode="long_break">Long Break (15m)</button>
+          </div>
+          <div class="pomo-ring-wrap">
+            <svg class="pomo-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+              <circle class="pomo-ring-bg" cx="110" cy="110" r="96"></circle>
+              <circle id="pomoProgressRing" class="pomo-ring-fg" cx="110" cy="110" r="96"></circle>
+            </svg>
+            <div class="pomo-time-display">
+              <strong id="pomoTimeText">25:00</strong>
+              <span id="pomoModeLabel">Study Session</span>
+            </div>
+          </div>
+          <div class="pomo-controls">
+            <button type="button" class="prod-btn-primary" id="pomoStartBtn">▶ Start</button>
+            <button type="button" class="prod-btn-secondary hidden" id="pomoPauseBtn">⏸ Pause</button>
+            <button type="button" class="prod-btn-primary hidden" id="pomoResumeBtn">▶ Resume</button>
+            <button type="button" class="prod-btn-secondary" id="pomoResetBtn">↻ Reset</button>
+          </div>
+          <div class="pomo-stats">
+            <span>Completed Sessions: <strong id="pomoCompletedCount">0</strong></span>
+            <span id="pomoCycleText">0 / 4 until Long Break</span>
+          </div>
+        </div>
+        <div class="prod-card">
+          <h3 style="margin-top:0;">Timer Preferences</h3>
+          <div class="pomo-settings-grid">
+            <div>
+              <label for="pomoStudyMin">Study Duration (minutes)</label>
+              <input id="pomoStudyMin" class="prod-input" type="number" min="1" max="90" value="25">
+            </div>
+            <div>
+              <label for="pomoShortMin">Short Break (minutes)</label>
+              <input id="pomoShortMin" class="prod-input" type="number" min="1" max="30" value="5">
+            </div>
+            <div>
+              <label for="pomoLongMin">Long Break (minutes)</label>
+              <input id="pomoLongMin" class="prod-input" type="number" min="1" max="60" value="15">
+            </div>
+            <button type="button" class="prod-btn-primary" id="pomoSaveSettingsBtn">Save Timer Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tool 2: Student To-Do List -->
+    <div id="toolTabTodo" class="prod-tool-panel hidden">
+      <div class="todo-grid">
+        <div class="prod-card">
+          <h3 style="margin-top:0;">Task Details</h3>
+          <form id="todoForm" class="todo-form">
+            <input id="todoTitle" class="prod-input" type="text" placeholder="Task title (e.g., Revise CN Module 3)" required>
+            <textarea id="todoDesc" class="prod-textarea" rows="2" placeholder="Description (optional)"></textarea>
+            <select id="todoSubject" class="prod-select" aria-label="Subject">
+              <option value="General">General</option>
+            </select>
+            <select id="todoCategory" class="prod-select" aria-label="Category">
+              <option value="Assignments">Assignments</option>
+              <option value="Exam Preparation">Exam Preparation</option>
+              <option value="Revision">Revision</option>
+              <option value="Projects">Projects</option>
+              <option value="General Study" selected>General Study</option>
+            </select>
+            <select id="todoPriority" class="prod-select" aria-label="Priority">
+              <option value="High">High Priority</option>
+              <option value="Medium" selected>Medium Priority</option>
+              <option value="Low">Low Priority</option>
+            </select>
+            <input id="todoDueDate" class="prod-input" type="date" aria-label="Due date">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="submit" class="prod-btn-primary" id="todoSubmitBtn">Add Task</button>
+              <button type="button" class="prod-btn-secondary hidden" id="todoCancelEditBtn">Cancel</button>
+            </div>
+          </form>
+        </div>
+        <div class="prod-card">
+          <div class="todo-toolbar">
+            <span id="todoCompletionText">0 of 0 completed (0%)</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="todoFilterSubject" class="prod-select" style="width:auto;" aria-label="Filter by subject">
+                <option value="all">All Subjects</option>
+              </select>
+              <select id="todoFilterStatus" class="prod-select" style="width:auto;" aria-label="Filter by status">
+                <option value="all">All Tasks</option>
+                <option value="pending">Pending</option>
+                <option value="completed">Completed</option>
+              </select>
+              <select id="todoSortBy" class="prod-select" style="width:auto;" aria-label="Sort tasks">
+                <option value="due_date">Sort: Due Date</option>
+                <option value="priority">Sort: Priority</option>
+              </select>
+            </div>
+          </div>
+          <div class="todo-progress-bar">
+            <div id="todoCompletionFill" class="todo-progress-fill" style="width:0%;"></div>
+          </div>
+          <div id="todoListContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tool 3: AI Flashcard Generator -->
+    <div id="toolTabFlashcards" class="prod-tool-panel hidden">
+      <div class="prod-card" style="margin-bottom:16px;">
+        <div class="fc-controls-grid">
+          <div>
+            <label for="fcSubjectSelect">Subject</label>
+            <select id="fcSubjectSelect" class="prod-select"></select>
+          </div>
+          <div>
+            <label for="fcDocumentSelect">Document (Optional)</label>
+            <select id="fcDocumentSelect" class="prod-select">
+              <option value="">All Subject Documents</option>
+            </select>
+          </div>
+          <div>
+            <label for="fcCountSelect">Number of Flashcards</label>
+            <select id="fcCountSelect" class="prod-select">
+              <option value="5">5 Cards</option>
+              <option value="8" selected>8 Cards</option>
+              <option value="12">12 Cards</option>
+              <option value="15">15 Cards</option>
+            </select>
+          </div>
+          <div>
+            <label for="fcDifficultySelect">Difficulty</label>
+            <select id="fcDifficultySelect" class="prod-select">
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="prod-btn-primary" id="fcGenerateBtn">Generate Flashcards</button>
+
+        <div id="fcEmptyState" class="sd-empty-state" style="margin-top:16px;">
+          <p>Select a subject above and click Generate Flashcards to study with AI-generated cards.</p>
+        </div>
+
+        <div id="fcDeckWorkspace" class="hidden" style="margin-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong id="fcDeckTitle">Flashcards</strong>
+            <span id="fcProgressText">Card 1 of 1</span>
+          </div>
+          <div class="fc-stage" id="fcCardStage" title="Click card to flip">
+            <div id="fcCardInner" class="fc-card">
+              <div class="fc-face fc-front">
+                <small style="opacity:0.7;margin-bottom:8px;">QUESTION (Click to reveal answer)</small>
+                <p id="fcQuestionText" style="font-size:1.05rem;font-weight:600;margin:0;"></p>
+              </div>
+              <div class="fc-face fc-back">
+                <small style="opacity:0.7;margin-bottom:8px;">ANSWER (Click to flip back)</small>
+                <p id="fcAnswerText" style="font-size:1rem;margin:0;"></p>
+              </div>
+            </div>
+          </div>
+          <div class="fc-nav-row">
+            <button type="button" class="prod-btn-secondary" id="fcPrevBtn">← Previous</button>
+            <button type="button" class="prod-btn-secondary" id="fcNextBtn">Next →</button>
+            <button type="button" class="prod-btn-secondary" id="fcShuffleBtn">🔀 Shuffle</button>
+            <button type="button" class="prod-btn-secondary" id="fcRestartBtn">↻ Restart</button>
+            <button type="button" class="prod-btn-primary" id="fcSaveDeckBtn">💾 Save Deck</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card">
+        <h3 style="margin-top:0;">Saved Flashcard Decks</h3>
+        <div id="fcSavedDecksList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Student Saved Answers (Bookmarks) Sub-view -->
+  <section id="studentBookmarksSection" class="student-subview hidden">
+    <div class="subview-header">
+      <div>
+        <h2>Saved Answers</h2>
+        <p>Revisit your bookmarked AI explanations and study notes</p>
+      </div>
+    </div>
+    <div class="prod-card">
+      <div class="sd-search-box" style="margin-bottom:14px;">
+        <span>🔍</span>
+        <input id="savedAnswersSearch" type="text" placeholder="Search saved questions and answers...">
+      </div>
+      <div id="savedAnswersList"></div>
+    </div>
+  </section>
+
+  <!-- Student Chat History Sub-view -->
+  <section id="studentHistorySection" class="student-subview hidden">
+    <div class="subview-header">
+      <div>
+        <h2>Chat History</h2>
+        <p>Search and reopen your previous academic conversations</p>
+      </div>
+      <button type="button" class="prod-btn-danger" id="clearChatHistoryBtn">Clear All History</button>
+    </div>
+    <div class="prod-card">
+      <div class="sd-search-box" style="margin-bottom:14px;">
+        <span>🔍</span>
+        <input id="chatHistorySearch" type="text" placeholder="Search conversations by title or message...">
+      </div>
+      <div id="chatHistoryList"></div>
     </div>
   </section>
 
@@ -862,6 +1107,12 @@
 <script src="js/voice.js"></script>
 <script src="js/chat.js"></script>
 <script src="js/orb.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/pomodoro.js"></script>
+<script src="js/todo.js"></script>
+<script src="js/bookmarks.js"></script>
+<script src="js/history.js"></script>
+<script src="js/flashcards.js"></script>
 <script src="js/app.js"></script>
 <script src="js/subject-drive.js"></script>
 <script src="js/student-drive.js"></script>

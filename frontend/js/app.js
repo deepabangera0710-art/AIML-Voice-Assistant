@@ -205,7 +205,7 @@ $("forgotAdminBtn").onclick = () => {
 // STUDENT NAVIGATION & SUBVIEWS
 // ══════════════════════════════════════════════════════════════
 let currentStudentView = "chat";
-const VALID_STUDENT_VIEWS = new Set(["chat", "materials", "settings", "notifications"]);
+const VALID_STUDENT_VIEWS = new Set(["chat", "materials", "tools", "bookmarks", "history", "settings", "notifications"]);
 
 function restoreStudentViewFromHash() {
   const hashView = (window.location.hash || "").replace("#", "").trim();
@@ -233,6 +233,9 @@ function showStudentView(view, updateHistory = true) {
 
   $("studentChatSection").classList.toggle("hidden", view !== "chat");
   $("studentMaterialsSection").classList.toggle("hidden", view !== "materials");
+  $("studentToolsSection")?.classList.toggle("hidden", view !== "tools");
+  $("studentBookmarksSection")?.classList.toggle("hidden", view !== "bookmarks");
+  $("studentHistorySection")?.classList.toggle("hidden", view !== "history");
   $("studentSettingsSection").classList.toggle("hidden", view !== "settings");
   $("studentNotificationsSection").classList.toggle("hidden", view !== "notifications");
   document.querySelectorAll(".s-pill").forEach(b => b.classList.toggle("active", b.dataset.sview === view));
@@ -240,9 +243,26 @@ function showStudentView(view, updateHistory = true) {
   if (view === "materials" && (!isSameView || !window.StudentDrive?.hasLoaded?.())) {
     window.StudentDrive?.onOpen();
   }
+  if (view === "tools") {
+    window.StudentTodo?.loadTasks?.();
+    window.FlashcardManager?.loadSubjects?.();
+    window.FlashcardManager?.loadSavedDecks?.();
+  }
+  if (view === "bookmarks") window.BookmarkManager?.loadBookmarks?.();
+  if (view === "history") window.ChatHistoryManager?.loadConversations?.();
   if (view === "settings") syncSettingsUI();
   if (view === "notifications") renderNotifications("studentNotificationsList");
 }
+
+document.querySelectorAll(".prod-subtab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const tab = btn.dataset.toolTab;
+    document.querySelectorAll(".prod-subtab").forEach(b => b.classList.toggle("active", b.dataset.toolTab === tab));
+    $("toolTabPomodoro")?.classList.toggle("hidden", tab !== "pomodoro");
+    $("toolTabTodo")?.classList.toggle("hidden", tab !== "todo");
+    $("toolTabFlashcards")?.classList.toggle("hidden", tab !== "flashcards");
+  });
+});
 
 window.addEventListener("popstate", () => {
   if (!studentSession || adminToken) return;
@@ -1055,5 +1075,12 @@ async function checkBackendStatus() {
 }
 
 VoiceAssistant.init();
+window.ThemeController?.init();
+window.PomodoroTimer?.init();
+window.StudentTodo?.init();
+window.BookmarkManager?.init();
+window.ChatHistoryManager?.init();
+window.FlashcardManager?.init();
 updatePageRoute();
+window.ThemeController?.syncFromServer();
 checkBackendStatus();

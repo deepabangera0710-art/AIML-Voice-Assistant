@@ -146,8 +146,9 @@ window.ChatAssistant = {
       if (!response.ok) throw new Error(data.detail || "Request failed");
 
       this.removeTyping();
-      this.addMessage("assistant", data.answer, data.sources || [], data.documents || []);
+      this.addMessage("assistant", data.answer, data.sources || [], data.documents || [], { questionText: clean });
       this.history.push({ role: "assistant", content: data.answer });
+      window.ChatHistoryManager?.saveCurrentConversation(this.history);
 
       const input = document.getElementById("questionInput");
       if (input) {
@@ -506,7 +507,7 @@ window.ChatAssistant = {
       : connectionError
         ? "I couldn't connect to the assistant service."
         : "The assistant could not process this request.";
-    this.addMessage("assistant", `${prefix} ${message}`);
+    this.addMessage("assistant", `${prefix} ${message}`, [], [], { isError: true });
     window.VoiceAssistant?.setState(window.VoiceAssistant.STATES.ERROR, "request-failed");
   },
 
@@ -605,7 +606,7 @@ window.ChatAssistant = {
     return html;
   },
 
-  addMessage(role, content, sources = [], documents = []) {
+  addMessage(role, content, sources = [], documents = [], opts = {}) {
     const area = document.getElementById("chatMessages");
     const wrap = document.createElement("div"); wrap.className = `message ${role}`;
     const avatar = document.createElement("div"); avatar.className = "message-avatar"; avatar.textContent = role === "user" ? "YOU" : "AI";
@@ -634,7 +635,21 @@ window.ChatAssistant = {
       const speak = document.createElement("button"); speak.type = "button"; speak.textContent = "▶ Read aloud"; speak.onclick = () => window.VoiceAssistant.speak(content);
       const stop = document.createElement("button"); stop.type = "button"; stop.textContent = "■ Stop audio"; stop.onclick = () => window.VoiceAssistant.stopSpeaking();
       const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "Copy"; copy.onclick = () => navigator.clipboard?.writeText(content);
-      actions.append(speak, stop, copy); bodyWrap.appendChild(actions);
+      actions.append(speak, stop, copy);
+
+      if (!opts.isError && (content || "").trim() && window.BookmarkManager) {
+        const lastUser = [...this.history].reverse().find(m => m.role === "user");
+        const qText = (opts.questionText || lastUser?.content || "Academic Question").trim();
+        const isSaved = Boolean(window.BookmarkManager.findBookmark(qText, content));
+        const bmk = document.createElement("button");
+        bmk.type = "button";
+        bmk.className = `bookmark-btn ${isSaved ? "is-saved" : ""}`;
+        bmk.textContent = isSaved ? "★ Saved" : "☆ Save";
+        bmk.onclick = () => window.BookmarkManager.toggleBookmark(qText, content, bmk);
+        actions.appendChild(bmk);
+      }
+
+      bodyWrap.appendChild(actions);
     }
     wrap.append(avatar, bodyWrap); area.appendChild(wrap); area.scrollTop = area.scrollHeight;
     return wrap;
@@ -697,6 +712,7 @@ window.ChatAssistant = {
     this.history = [];
     this._pendingMode = null;
     window.SGPACalculator?.reset?.();
+    window.ChatHistoryManager?.startNewConversation?.();
     document.getElementById("chatMessages").innerHTML = "";
     document.getElementById("welcome").classList.remove("hidden");
   }

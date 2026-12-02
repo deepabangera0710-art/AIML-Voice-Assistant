@@ -2,13 +2,15 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.config import settings, DOCUMENTS_DIR, CHROMA_DIR, DRIVE_STORAGE_DIR
-from backend.database import drive_db
+from backend.database import drive_db, productivity_db
 from backend.services.document_service import ensure_drive_documents_indexed
 from backend.routes.chat import router as chat_router
 from backend.routes.auth import router as auth_router
 from backend.routes.documents import router as documents_router
 from backend.routes.drive import router as drive_router
 from backend.routes.sgpa import router as sgpa_router
+from backend.routes.productivity import router as productivity_router
+from backend.routes.flashcards import router as flashcards_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("aiml-assistant")
@@ -34,6 +36,8 @@ app.include_router(auth_router)
 app.include_router(documents_router)
 app.include_router(drive_router)
 app.include_router(sgpa_router)
+app.include_router(productivity_router)
+app.include_router(flashcards_router)
 
 @app.on_event("startup")
 def prepare_directories():
@@ -41,6 +45,7 @@ def prepare_directories():
     CHROMA_DIR.mkdir(parents=True, exist_ok=True)
     DRIVE_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
     drive_db.init_db()
+    productivity_db.init_db()
     try:
         synced = ensure_drive_documents_indexed()
         if synced:

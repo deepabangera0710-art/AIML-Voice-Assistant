@@ -9,7 +9,8 @@
     viewMode: localStorage.getItem("smViewMode") || "grid",
     subjects: [],
     hasLoadedSubjects: false,
-    isLoading: false,
+    isLoadingSubjects: false,
+    folderRequestId: 0,
     activeSubject: null,
     documents: [],
     search: "",
@@ -42,11 +43,11 @@
   }
 
   async function loadSubjects(forceShowLoading = false) {
-    if (state.isLoading) return;
-    state.isLoading = true;
+    if (state.isLoadingSubjects) return;
+    state.isLoadingSubjects = true;
 
     const container = sm$("smContent");
-    if ((!state.hasLoadedSubjects || forceShowLoading) && container) {
+    if ((!state.hasLoadedSubjects || forceShowLoading) && container && state.mode === "subjects") {
       container.innerHTML = '<div class="sd-empty-state"><p>Loading subject folders...</p></div>';
     }
 
@@ -60,28 +61,29 @@
       const firstLoad = !state.hasLoadedSubjects;
       state.hasLoadedSubjects = true;
 
-      if (firstLoad || changed || forceShowLoading) {
+      if (state.mode === "subjects" && (firstLoad || changed || forceShowLoading)) {
         render(firstLoad);
       }
     } catch (err) {
-      if (!state.hasLoadedSubjects && container) {
+      if (!state.hasLoadedSubjects && state.mode === "subjects" && container) {
         container.innerHTML = `<div class="sd-empty-state"><p>${err.message || "Could not load study materials."}</p></div>`;
       }
     } finally {
-      state.isLoading = false;
+      state.isLoadingSubjects = false;
     }
   }
 
   async function openSubjectFolder(subjectId) {
-    if (state.isLoading) return;
-    state.isLoading = true;
+    const reqId = ++state.folderRequestId;
     const container = sm$("smContent");
     if (container) container.innerHTML = '<div class="sd-empty-state"><p>Opening subject folder...</p></div>';
 
     try {
       const res = await fetch(`${API_BASE}/api/drive/public/subjects/${encodeURIComponent(subjectId)}`);
+      if (reqId !== state.folderRequestId) return;
       if (!res.ok) throw new Error("Could not open subject folder.");
       const data = await res.json();
+      if (reqId !== state.folderRequestId) return;
       state.mode = "folder";
       state.activeSubject = data.subject;
       state.documents = data.documents || [];
@@ -89,15 +91,15 @@
       if (sm$("studentDocSearch")) sm$("studentDocSearch").value = "";
       render(true);
     } catch (err) {
+      if (reqId !== state.folderRequestId) return;
       toast(err.message || "Failed to open folder");
       state.mode = "subjects";
       render(false);
-    } finally {
-      state.isLoading = false;
     }
   }
 
   function backToSubjects() {
+    state.folderRequestId++;
     state.mode = "subjects";
     state.activeSubject = null;
     state.documents = [];

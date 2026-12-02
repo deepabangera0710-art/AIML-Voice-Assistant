@@ -210,6 +210,11 @@ const VALID_STUDENT_VIEWS = new Set(["chat", "materials", "settings", "notificat
 function restoreStudentViewFromHash() {
   const hashView = (window.location.hash || "").replace("#", "").trim();
   const target = VALID_STUDENT_VIEWS.has(hashView) ? hashView : currentStudentView;
+  if (!VALID_STUDENT_VIEWS.has(hashView)) {
+    try {
+      history.replaceState({ studentView: target }, "", `#${target}`);
+    } catch (_) {}
+  }
   showStudentView(target, false);
 }
 

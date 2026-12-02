@@ -4,6 +4,7 @@ const API_BASE = window.location.hostname === "localhost"
 window.ChatAssistant = {
   history: [],
   _isSending: false,
+  _isOpeningFlow: false,
   _handledRequestIds: new Set(),
   _pendingMode: null, // null | "summarize" | "quiz"
 
@@ -161,14 +162,20 @@ window.ChatAssistant = {
   },
 
   async startSummarizeFlow() {
-    if (this._isSending) {
-      if (typeof toast === "function") toast("Please wait for the current response to finish.");
+    if (this._isSending || this._isOpeningFlow) {
+      if (this._isSending && typeof toast === "function") toast("Please wait for the current response to finish.");
       return;
     }
+    this._isOpeningFlow = true;
     document.getElementById("welcome").classList.add("hidden");
     this._pendingMode = "summarize";
 
-    const subjects = await this._fetchSubjectsSafe();
+    let subjects = [];
+    try {
+      subjects = await this._fetchSubjectsSafe();
+    } finally {
+      this._isOpeningFlow = false;
+    }
     const msgWrap = this.addMessage(
       "assistant",
       "Sure! Which subject would you like me to summarize?"
@@ -238,14 +245,20 @@ window.ChatAssistant = {
   },
 
   async startQuizFlow() {
-    if (this._isSending) {
-      if (typeof toast === "function") toast("Please wait for the current response to finish.");
+    if (this._isSending || this._isOpeningFlow) {
+      if (this._isSending && typeof toast === "function") toast("Please wait for the current response to finish.");
       return;
     }
+    this._isOpeningFlow = true;
     document.getElementById("welcome").classList.add("hidden");
     this._pendingMode = "quiz";
 
-    const subjects = await this._fetchSubjectsSafe();
+    let subjects = [];
+    try {
+      subjects = await this._fetchSubjectsSafe();
+    } finally {
+      this._isOpeningFlow = false;
+    }
     const withDocs = subjects.filter(s => (s.document_count || 0) > 0);
 
     if (!withDocs.length && !subjects.length) {

@@ -128,7 +128,9 @@ def generate_flashcards_json(
     difficulty: str = "Medium",
 ) -> str:
     """Generate concise Q&A flashcards grounded strictly in the provided notes as JSON."""
-    client = _get_groq_client()
+    if not settings.groq_api_key:
+        raise RuntimeError("Groq API key is missing. Add GROQ_API_KEY to your .env file.")
+    client = Groq(api_key=settings.groq_api_key)
     system = (
         "You are an academic flashcard generator. Create concise study flashcards strictly from the provided study notes.\n"
         "Return ONLY valid JSON with no markdown fences and no extra text, using this exact schema:\n"

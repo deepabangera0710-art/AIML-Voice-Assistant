@@ -1,6 +1,7 @@
 """Tests for the 6 Student Productivity Features & Per-User Isolation."""
 
 from unittest.mock import patch
+import uuid
 from fastapi.testclient import TestClient
 
 from backend.main import app
@@ -8,8 +9,9 @@ from backend.main import app
 
 def test_preferences_and_pomodoro_sessions():
     client = TestClient(app)
-    u1 = {"X-User-Id": "student_u1"}
-    u2 = {"X-User-Id": "student_u2"}
+    suffix = uuid.uuid4().hex[:8]
+    u1 = {"X-User-Id": f"student_u1_{suffix}"}
+    u2 = {"X-User-Id": f"student_u2_{suffix}"}
 
     # Missing user id rejected
     assert client.get("/api/preferences").status_code == 401

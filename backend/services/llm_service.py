@@ -1,5 +1,13 @@
+from functools import lru_cache
 from groq import Groq
 from backend.config import settings
+
+
+@lru_cache(maxsize=1)
+def _get_groq_client() -> Groq:
+    if not settings.groq_api_key:
+        raise RuntimeError("Groq API key is missing. Add GROQ_API_KEY to your .env file.")
+    return Groq(api_key=settings.groq_api_key, timeout=25.0, max_retries=1)
 
 SYSTEM_PROMPT = """You are the AIML Department Academic Companion — a warm, knowledgeable college tutor helping students understand their coursework.
 
@@ -27,9 +35,7 @@ SYSTEM_PROMPT = """You are the AIML Department Academic Companion — a warm, kn
 - If multiple documents match, briefly mention them so the student can pick."""
 
 def generate_answer(question: str, context: str, history: list[dict]) -> str:
-    if not settings.groq_api_key:
-        raise RuntimeError("Groq API key is missing. Add GROQ_API_KEY to your .env file.")
-    client = Groq(api_key=settings.groq_api_key)
+    client = _get_groq_client()
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     for item in history[-6:]:
         role = item.get("role")
@@ -51,9 +57,7 @@ def generate_answer(question: str, context: str, history: list[dict]) -> str:
 
 def generate_summary(subject_name: str, context: str) -> str:
     """Generate a structured, student-friendly academic summary from actual uploaded notes."""
-    if not settings.groq_api_key:
-        raise RuntimeError("Groq API key is missing. Add GROQ_API_KEY to your .env file.")
-    client = Groq(api_key=settings.groq_api_key)
+    client = _get_groq_client()
     prompt = (
         f"You are the AIML Department Academic Companion. Summarize the uploaded study notes for the subject '{subject_name}'.\n"
         "Use ONLY the provided notes content — never invent topics, formulas, or examples not present in the notes.\n"
@@ -79,9 +83,7 @@ def generate_summary(subject_name: str, context: str) -> str:
 
 def generate_quiz_json(subject_name: str, context: str, num_questions: int = 5) -> str:
     """Generate an MCQ quiz strictly grounded in the provided notes as JSON."""
-    if not settings.groq_api_key:
-        raise RuntimeError("Groq API key is missing. Add GROQ_API_KEY to your .env file.")
-    client = Groq(api_key=settings.groq_api_key)
+    client = _get_groq_client()
     system = (
         "You are an academic quiz generator. Generate a multiple-choice quiz strictly from the provided study notes.\n"
         "Return ONLY valid JSON with no markdown fences and no extra text, using this exact schema:\n"
@@ -128,9 +130,7 @@ def generate_flashcards_json(
     difficulty: str = "Medium",
 ) -> str:
     """Generate concise Q&A flashcards grounded strictly in the provided notes as JSON."""
-    if not settings.groq_api_key:
-        raise RuntimeError("Groq API key is missing. Add GROQ_API_KEY to your .env file.")
-    client = Groq(api_key=settings.groq_api_key)
+    client = _get_groq_client()
     system = (
         "You are an academic flashcard generator. Create concise study flashcards strictly from the provided study notes.\n"
         "Return ONLY valid JSON with no markdown fences and no extra text, using this exact schema:\n"

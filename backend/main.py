@@ -1,6 +1,7 @@
 import logging
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from backend.config import settings, DOCUMENTS_DIR, CHROMA_DIR, DRIVE_STORAGE_DIR
 from backend.database import drive_db, productivity_db
 from backend.services.document_service import ensure_drive_documents_indexed
@@ -39,6 +40,11 @@ app.include_router(sgpa_router)
 app.include_router(productivity_router)
 app.include_router(flashcards_router)
 
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, exc: Exception):
+    logger.exception("Unhandled server exception: %s", type(exc).__name__)
+    return JSONResponse(status_code=500, content={"detail": "An internal server error occurred."})
+
 @app.on_event("startup")
 def prepare_directories():
     DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -46,6 +52,12 @@ def prepare_directories():
     DRIVE_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
     drive_db.init_db()
     productivity_db.init_db()
+    if not settings.groq_api_key:
+        logger.warning("GROQ_API_KEY is not set; AI chat/summary/quiz/flashcard endpoints will return 503 until configured.")
+    if settings.admin_password == "change-this-password":
+        logger.warning("ADMIN_PASSWORD is using the default placeholder. Set a strong password in .env before deployment.")
+    if settings.session_secret == "change-this-secret-before-deployment":
+        logger.warning("SESSION_SECRET is using the default placeholder. Set a random secret in .env before deployment.")
     try:
         synced = ensure_drive_documents_indexed()
         if synced:

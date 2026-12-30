@@ -1,4 +1,5 @@
 import logging
+import threading
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -58,12 +59,15 @@ def prepare_directories():
         logger.warning("ADMIN_PASSWORD is using the default placeholder. Set a strong password in .env before deployment.")
     if settings.session_secret == "change-this-secret-before-deployment":
         logger.warning("SESSION_SECRET is using the default placeholder. Set a random secret in .env before deployment.")
-    try:
-        synced = ensure_drive_documents_indexed()
-        if synced:
-            logger.info("Synced %d Subject-Wise Drive document(s) into ChromaDB", synced)
-    except Exception as exc:
-        logger.warning("Startup Drive sync skipped: %s", exc)
+    def _background_sync():
+        try:
+            synced = ensure_drive_documents_indexed()
+            if synced:
+                logger.info("Synced %d Subject-Wise Drive document(s) into ChromaDB", synced)
+        except Exception as exc:
+            logger.warning("Startup Drive sync skipped: %s", exc)
+
+    threading.Thread(target=_background_sync, daemon=True).start()
     logger.info("AIML assistant started")
 
 @app.get("/api/health", tags=["health"])
